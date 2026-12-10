@@ -55,9 +55,13 @@ Two ways there:
 
 ```bash
 TEAMING_HTTP=1 node server.js                      # App locally at http://localhost:8010
-./tools/cloudflared.exe tunnel --url http://localhost:8010
+cloudflared tunnel --url http://localhost:8010     # cloudflared must be on your PATH
 # -> outputs an https://<random>.trycloudflare.com address (valid certificate)
 ```
+
+> `cloudflared` (Cloudflare, Apache-2.0) is **not** bundled — download it from Cloudflare
+> and put it on your `PATH`. The `start*.cmd` scripts pick it up from the `PATH` or from
+> `./tools/cloudflared.exe` / `../tools/cloudflared.exe` if present.
 
 Open this address on the phone: no warning, no installation, camera works.
 Externally the address is **publicly reachable** (login required) and the name changes
