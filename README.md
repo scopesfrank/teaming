@@ -12,7 +12,7 @@ A focus MVP with the three most important features:
 ## Start
 
 ```bash
-cd C:/Users/User/Hermes/teaming
+cd ./teaming
 npm install
 npm start
 ```
@@ -55,7 +55,7 @@ Two ways there:
 
 ```bash
 TEAMING_HTTP=1 node server.js                      # App locally at http://localhost:8010
-C:/Users/User/Hermes/tools/cloudflared.exe tunnel --url http://localhost:8010
+./tools/cloudflared.exe tunnel --url http://localhost:8010
 # -> outputs an https://<random>.trycloudflare.com address (valid certificate)
 ```
 
@@ -263,7 +263,7 @@ In all other browsers (Firefox, Safari, phones) this interface does not exist; t
 ## Test
 
 ```bash
-cd C:/Users/User/Hermes/teaming
+cd ./teaming
 npm test
 ```
 Checks: `GET /` = 200, registration/login, room+message (REST), reply with quote
@@ -299,11 +299,11 @@ calendar, 1:1 DMs, recording, breakout rooms.
 The operation folder `teaming-deploy` is generated from the source `teaming`. After **every** change, run:
 
 ```bash
-cd C:/Users/User/Hermes/teaming
+cd ./teaming
 node scripts/sync-deploy.cjs
 ```
 
-Copies only the files needed to operate (incl. `server.js`, `db.js`, `public/`, `scripts/`, `package.json`) into `teaming-deploy` — without `tests/`, `node_modules/`, database, certificates and logs. Unchanged files are left untouched; only what the sync itself created earlier (`.deploy-manifest.json`) is removed. Optional target folder as argument: `node scripts/sync-deploy.cjs [target folder]` (default: `C:\Users\User\Hermes\teaming-deploy`).
+Copies only the files needed to operate (incl. `server.js`, `db.js`, `public/`, `scripts/`, `package.json`) into `teaming-deploy` — without `tests/`, `node_modules/`, database, certificates and logs. Unchanged files are left untouched; only what the sync itself created earlier (`.deploy-manifest.json`) is removed. Optional target folder as argument: `node scripts/sync-deploy.cjs [target folder]` (default: `.\teaming-deploy`).
 
 ## Status
 
