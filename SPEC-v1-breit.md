@@ -1,6 +1,6 @@
 # Teaming — SPEC (Phase 1 MVP)
 
-Projekt-Root: `C:\Users\User\Hermes\teaming\`
+Projekt-Root: Repo-Wurzel (dieser Ordner)
 Stand: 13.11.2026 — Frank Scotti.
 
 ## Ziel
