@@ -2,6 +2,8 @@
 
 # Teaming
 
+[![CI](https://github.com/scopesfrank/teaming/actions/workflows/ci.yml/badge.svg)](https://github.com/scopesfrank/teaming/actions/workflows/ci.yml)
+
 Helles, freundliches Tool für **Kurs-Teilnehmer** — unabhängig von MS Teams.
 Fokus-MVP mit den drei wichtigsten Funktionen:
 

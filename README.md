@@ -2,6 +2,8 @@
 
 # Teaming
 
+[![CI](https://github.com/scopesfrank/teaming/actions/workflows/ci.yml/badge.svg)](https://github.com/scopesfrank/teaming/actions/workflows/ci.yml)
+
 A bright, friendly tool for **course participants** — independent of MS Teams.
 A focus MVP with the three most important features:
 
@@ -17,6 +19,9 @@ npm install
 npm start
 ```
 → App at **http://localhost:8010** (port 8010).
+
+Design: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · Threat model: [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) ·
+Tests: [docs/TESTING.md](docs/TESTING.md) · Security: [SECURITY.md](SECURITY.md) · [CHANGELOG.md](CHANGELOG.md).
 
 ## Usage
 
