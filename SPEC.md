@@ -1,6 +1,6 @@
 # Teaming — SPEC (fokussierter MVP)
 
-Projekt-Root: `C:\Users\User\Hermes\teaming\`
+Projekt-Root: Repo-Wurzel (dieser Ordner)
 Stand: 13.11.2026 — Frank Scotti. **Fokus-Version. Diese Datei gilt.** (Alte breite Fassung: SPEC-v1-breit.md — ignorieren.)
 
 ## Ziel

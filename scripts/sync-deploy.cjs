@@ -5,7 +5,7 @@ const io = require('../log');
  * Betreiben nötig sind (ohne Tests, node_modules, DB, Zertifikate, Logs).
  *
  * Aufruf:  node scripts/sync-deploy.cjs [zielordner]
- * Default:  C:\Users\User\Hermes\teaming-deploy
+ * Default:  <Projektordner>/../teaming-deploy
  *
  * Es wird nur gelöscht, was dieser Sync selbst früher angelegt hat
  * (.deploy-manifest.json) — eigene Dateien im Zielordner bleiben unberührt.
