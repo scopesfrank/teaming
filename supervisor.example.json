@@ -1,0 +1,5 @@
+{
+  "name": "Vor- und Nachname",
+  "email": "vorname.nachname@example.org",
+  "_hinweis": "Diese Datei als supervisor.json kopieren und ausfuellen. Kein Passwort hier ablegen - das Konto entsteht mit scripts/make-supervisor.js (Kennwort liegt als Hash in der Datenbank)."
+}

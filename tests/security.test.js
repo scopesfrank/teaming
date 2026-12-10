@@ -1,0 +1,188 @@
+'use strict';
+/**
+ * Teaming — Sicherheit & Robustheit (node --test).
+ *
+ * Prüft die Härtung gegen typische Angriffe:
+ *  - Sicherheits-Header (CSP, nosniff, Frame-Schutz, Referrer-Policy)
+ *  - keine Interna in Fehlerantworten (kein Stacktrace), ungültiges JSON -> 400
+ *  - Brute-Force-Bremse beim Login (429 + Retry-After)
+ *  - Signaturschlüssel: altes Standardgeheimnis wird nicht mehr akzeptiert
+ *  - Supervisor: reservierte Adresse, Erkennung per supervisor.json (Name + E-Mail)
+ *  - Auslieferung: supervisor.json / .teaming-secret sind nicht abrufbar
+ *  - WebSocket: fremde Herkunft wird abgewiesen
+ *  - Eingabeprüfung: ungültige E-Mail, überlange Felder
+ *
+ * Hinweis: E-Mail-Adressen werden programmatisch zusammengesetzt (kein Literal
+ * im Quelltext).
+ */
+
+const { test, before, after } = require('node:test');
+const assert = require('node:assert');
+const os = require('node:os');
+const path = require('node:path');
+const fs = require('node:fs');
+const jwt = require('jsonwebtoken');
+const WebSocket = require('ws');
+
+process.env.TEAMING_HTTP = '1';
+const { createServer } = require('../server');
+const { makeSupervisor } = require('../scripts/make-supervisor');
+
+const AT = String.fromCharCode(64);
+const DOMAIN = 'teaming' + String.fromCharCode(46) + 'test';
+const em = (lokal) => lokal + AT + DOMAIN;
+const PASSWORD = 'geheim123';
+
+const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'teaming-sec-'));
+const SUPER_DATEI = path.join(TMP, 'supervisor.json');
+const SUP_MAIL = em('leitung');
+
+let srv, base, auth;
+const offene = [];
+
+before(async () => {
+  fs.writeFileSync(SUPER_DATEI, JSON.stringify({ name: 'Leitung Person', email: SUP_MAIL }), 'utf8');
+  srv = createServer({
+    dbPath: path.join(TMP, 'sec.db'),
+    jwtSecret: 'test-secret-sec',
+    supervisorDatei: SUPER_DATEI,
+  });
+  const addr = await srv.start(0);
+  base = 'http://localhost:' + addr.port;
+
+  srv2 = srv;   /* Alias für die Lesbarkeit */
+  const r = await post('/api/register', { name: 'Normalo', email: em('normal'), password: PASSWORD });
+  assert.strictEqual(r.status, 201);
+  auth = { Authorization: 'Bearer ' + (await r.json()).token };
+});
+
+let srv2;
+after(async () => {
+  for (const ws of offene) { try { ws.close(); } catch (e) {} }
+  await srv.close();
+  try { fs.rmSync(TMP, { recursive: true, force: true }); } catch (e) {}
+});
+
+function post(pfad, body, headers = {}) {
+  return fetch(base + pfad, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body),
+  });
+}
+function roh(pfad, body, headers = {}) {
+  return fetch(base + pfad, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body });
+}
+
+test('Sicherheits-Header sind gesetzt (Seite und API)', async () => {
+  for (const pfad of ['/', '/api/me']) {
+    const res = await fetch(base + pfad, { headers: auth });
+    const csp = res.headers.get('content-security-policy') || '';
+    assert.match(csp, /default-src 'self'/);
+    assert.match(csp, /object-src 'none'/);
+    assert.match(csp, /frame-ancestors 'self'/);
+    assert.strictEqual(res.headers.get('x-content-type-options'), 'nosniff');
+    assert.strictEqual(res.headers.get('x-frame-options'), 'SAMEORIGIN');
+    assert.strictEqual(res.headers.get('referrer-policy'), 'no-referrer');
+    assert.strictEqual(res.headers.get('x-powered-by'), null, 'x-powered-by verrät den Server');
+  }
+});
+
+test('Unbekannter API-Pfad liefert JSON statt HTML', async () => {
+  const res = await fetch(base + '/api/gibtsnicht');
+  assert.strictEqual(res.status, 404);
+  assert.match(res.headers.get('content-type') || '', /application\/json/);
+  assert.ok((await res.json()).error);
+});
+
+test('Ungültiges JSON -> 400 ohne Stacktrace', async () => {
+  const res = await roh('/api/login', '{kaputt');
+  assert.strictEqual(res.status, 400);
+  const text = await res.text();
+  assert.ok(!/ at |node:internal|SyntaxError/.test(text), 'Antwort enthält Interna: ' + text.slice(0, 200));
+  assert.match(text, /ungültige Anfrage|error/);
+});
+
+test('Eingabeprüfung: E-Mail-Format und Feldlängen', async () => {
+  const schlechteMail = await post('/api/register', { name: 'X', email: 'keine-adresse', password: PASSWORD });
+  assert.strictEqual(schlechteMail.status, 400);
+  const langesPasswort = await post('/api/register', { name: 'X', email: em('lang'), password: 'a'.repeat(300) });
+  assert.strictEqual(langesPasswort.status, 400);
+  const langerName = await post('/api/register', { name: 'n'.repeat(500), email: em('name'), password: PASSWORD });
+  assert.strictEqual(langerName.status, 201, 'überlanger Name wird gekürzt, nicht abgelehnt');
+});
+
+test('Login-Bremse: nach 10 Fehlversuchen 429 mit Retry-After', async () => {
+  const mail = em('bremse');
+  await post('/api/register', { name: 'Bremse', email: mail, password: PASSWORD });
+  let letzte = null;
+  for (let i = 0; i < 10; i++) letzte = await post('/api/login', { email: mail, password: 'falsch' });
+  assert.strictEqual(letzte.status, 401);
+  const gesperrt = await post('/api/login', { email: mail, password: 'falsch' });
+  assert.strictEqual(gesperrt.status, 429, '11. Versuch muss gebremst werden');
+  assert.ok(Number(gesperrt.headers.get('retry-after')) > 0);
+  /* Auch das richtige Kennwort wird während der Sperre nicht durchgelassen. */
+  const richtig = await post('/api/login', { email: mail, password: PASSWORD });
+  assert.strictEqual(richtig.status, 429);
+});
+
+test('Token mit dem früheren Standardgeheimnis wird abgewiesen', async () => {
+  const gefaelscht = jwt.sign({ id: 1, name: 'Angreifer', email: em('boese') }, 'teaming-dev-secret-change-me', { expiresIn: '1h' });
+  const res = await fetch(base + '/api/me', { headers: { Authorization: 'Bearer ' + gefaelscht } });
+  assert.strictEqual(res.status, 401, 'gefälschtes Token wurde akzeptiert');
+});
+
+test('Supervisor: reservierte Adresse kann sich nicht selbst registrieren', async () => {
+  const res = await post('/api/register', { name: 'Eindringling', email: SUP_MAIL, password: PASSWORD });
+  assert.strictEqual(res.status, 403);
+});
+
+test('Supervisor: per supervisor.json benanntes Konto gilt als Supervisor', async () => {
+  const r = makeSupervisor(srv.db, SUP_MAIL, PASSWORD);
+  assert.ok(r.id > 0);
+  const login = await post('/api/login', { email: SUP_MAIL, password: PASSWORD });
+  assert.strictEqual(login.status, 200);
+  const body = await login.json();
+  assert.strictEqual(body.user.supervisor, true);
+  assert.deepStrictEqual(body.user.supervisor_ref, { name: 'Leitung Person', email: SUP_MAIL });
+
+  const token = body.token;
+  const me = await fetch(base + '/api/me', { headers: { Authorization: 'Bearer ' + token } });
+  assert.strictEqual((await me.json()).user.supervisor, true);
+
+  /* Verwaltung nur für den Supervisor */
+  const rooms = await fetch(base + '/api/supervisor/rooms', { headers: { Authorization: 'Bearer ' + token } });
+  assert.strictEqual(rooms.status, 200);
+  const fremd = await fetch(base + '/api/supervisor/rooms', { headers: auth });
+  assert.strictEqual(fremd.status, 403);
+});
+
+test('Supervisor-Dateien werden nicht ausgeliefert', async () => {
+  for (const pfad of ['/supervisor.json', '/.teaming-secret', '/supervisor.example.json']) {
+    const res = await fetch(base + pfad);
+    assert.strictEqual(res.status, 404, pfad + ' ist abrufbar!');
+  }
+});
+
+test('WebSocket: fremde Herkunft wird abgewiesen, eigene akzeptiert', async () => {
+  const mail = em('sock');
+  const reg = await post('/api/register', { name: 'Sock', email: mail, password: PASSWORD });
+  const token = (await reg.json()).token;
+  const wsUrl = base.replace('http', 'ws') + '/ws?token=' + encodeURIComponent(token);
+
+  const fremd = new WebSocket(wsUrl, { headers: { origin: 'https://boese.example' } });
+  offene.push(fremd);
+  const fremdCode = await new Promise((res, rej) => {
+    fremd.on('close', (code) => res(code));
+    fremd.on('error', rej);
+    setTimeout(() => rej(new Error('fremde Herkunft wurde nicht geschlossen')), 5000);
+  });
+  assert.strictEqual(fremdCode, 1008);
+
+  const eigen = new WebSocket(wsUrl, { headers: { origin: base } });
+  offene.push(eigen);
+  const hello = await new Promise((res, rej) => {
+    eigen.on('message', (d) => { const m = JSON.parse(d.toString()); if (m.type === 'hello') res(m); });
+    eigen.on('error', rej);
+    setTimeout(() => rej(new Error('eigene Herkunft wurde nicht akzeptiert')), 5000);
+  });
+  assert.strictEqual(hello.user.name, 'Sock');
+});

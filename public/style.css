@@ -1,0 +1,727 @@
+:root {
+  /* Schriftgröße der gesamten Oberfläche (über „Aa" oben links einstellbar).
+   * Alle Schriftgrößen im Stylesheet sind in rem angegeben und folgen diesem Wert. */
+  --ui-basis: 16px;
+  --bg: #f4f7fb;
+  --surface: #ffffff;
+  --surface-2: #f7f9fc;
+  --border: #e3e9f2;
+  --text: #1f2b3d;
+  /* Kontrast (WCAG AA, ≥4.5:1): muted/accent/accent-2/danger auf Weiß geprüft */
+  --muted: #5b6b80;
+  --accent: #2563eb;
+  --accent-2: #4f46e5;
+  --accent-soft: #e8f0fe;
+  --green: #22c55e;      /* nur Grafik: Punkte/Rahmen */
+  --green-text: #15803d; /* Text auf hellgrünem Grund */
+  --danger: #dc2626;
+  --danger-text: #b91c1c; /* Text auf hellrotem Grund */
+  --radius: 16px;
+  --shadow: 0 6px 20px rgba(30, 55, 100, 0.08);
+  }
+
+html { font-size: var(--ui-basis, 16px); }
+* { box-sizing: border-box; }
+/* Tastatur-Fokus überall sichtbar (nur bei Tastaturnutzung, nicht beim Klick).
+ * Muss vor den Elementregeln stehen, damit einzelne Regeln es überschreiben können. */
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* Formularelemente nutzen die Schrift der Seite und skalieren mit (Barrierefreiheit) */
+select, textarea, button, input { font-family: inherit; }
+select, textarea { font-size: 0.875rem; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+  color: var(--text);
+  background: linear-gradient(160deg, #eef4ff 0%, var(--bg) 40%, #f2f7ff 100%);
+}
+.hidden { display: none !important; }
+.muted { color: var(--muted); }
+
+/* ---------- Buttons / inputs ---------- */
+.btn {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  border-radius: 12px;
+  padding: 9px 14px;
+  font-size: 0.875rem;
+  cursor: pointer;
+  transition: transform .05s ease, background .15s ease, box-shadow .15s ease;
+}
+.btn:hover { background: var(--surface-2); }
+.btn:active { transform: translateY(1px); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; box-shadow: var(--shadow); }
+.btn.primary:hover { background: #1d4ed8; }
+.btn.ghost { background: transparent; border-color: transparent; color: var(--muted); }
+.btn.ghost:hover { background: var(--surface-2); }
+.btn.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+.btn.toggle.on { background: var(--accent-soft); border-color: #cfe0fb; color: var(--accent); font-weight: 600; }
+.btn.toggle.off { background: #fdecec; border-color: #f7cfcf; color: var(--danger-text); }
+.btn.icon { font-size: 1.125rem; padding: 8px 10px; }
+
+input {
+  width: 100%;
+  padding: 11px 13px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  font-size: 0.875rem;
+  background: var(--surface);
+  color: var(--text);
+}
+input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+/* Tastatur: zusätzlich ein deutlicher Ring mit ausreichendem Kontrast */
+input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ---------- Auth ---------- */
+.auth-view { min-height: 100%; display: grid; place-items: center; padding: 24px; }
+.auth-card {
+  width: 100%; max-width: 420px; background: var(--surface); border: 1px solid var(--border);
+  border-radius: 24px; padding: 28px; box-shadow: var(--shadow);
+}
+.brand { display: flex; align-items: center; gap: 14px; }
+.brand.small { gap: 10px; }
+.brand-logo {
+  width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff;
+  font-weight: 800; font-size: 1.375rem;
+}
+.brand.small .brand-logo { width: 34px; height: 34px; font-size: 1.0625rem; border-radius: 10px; }
+.brand h1 { margin: 0; font-size: 1.375rem; }
+.brand p { margin: 2px 0 0; font-size: 0.8125rem; }
+.app-name { font-weight: 700; font-size: 1.125rem; }
+
+.tabs { display: flex; gap: 6px; margin: 22px 0 6px; background: var(--surface-2); padding: 5px; border-radius: 12px; }
+.tab { flex: 1; border: none; background: transparent; padding: 9px; border-radius: 9px; cursor: pointer; color: var(--muted); font-size: 0.875rem; }
+.tab.active { background: var(--surface); color: var(--text); font-weight: 600; box-shadow: var(--shadow); }
+.form { display: flex; flex-direction: column; gap: 14px; margin-top: 14px; }
+.form label { display: flex; flex-direction: column; gap: 6px; font-size: 0.8125rem; color: var(--muted); }
+.form .btn { margin-top: 6px; }
+.error { color: var(--danger); font-size: 0.8125rem; margin: 10px 0 0; }
+
+/* ---------- App layout ---------- */
+.app-view { height: 100vh; display: flex; flex-direction: column; }
+.topbar {
+  /* Drei Bereiche: Logo links, Anruf-Leiste mittig, Profil/Abmelden rechts. */
+  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px;
+  padding: 8px 16px; background: var(--surface); border-bottom: 1px solid var(--border);
+}
+/* Gleiche Seitenbreiten -> die Leiste sitzt exakt in der Mitte des Fensters. */
+/* Logo-Bereich oben links: Logo + Schriftgrößen-Knopf direkt daneben. */
+.topbar .brand-zone { justify-self: start; display: flex; align-items: center; gap: 6px; min-width: 0; }
+#font-btn { font-weight: 700; letter-spacing: -0.02em; }
+.topbar > .call-bar { justify-self: center; min-width: 0; }
+.topbar-right { display: flex; align-items: center; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
+/* Beschriftung in der Kopfzeile ist immer sichtbar — im Gegensatz zu den
+ * Symbolknöpfen der Anruf-Leiste, deren Text erst beim Überfahren aufklappt. */
+.topbar-right .btn .lbl { max-width: none; opacity: 1; margin-left: 6px; }
+
+/* Aktionsleiste in der Topbar: Anruf + Hintergrund */
+.call-bar { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; }
+.call-bar .btn { padding: 7px 10px; font-size: 0.8125rem; }
+.dev-select {
+  max-width: 150px; padding: 7px 8px; border: 1px solid var(--border); border-radius: 8px;
+  font-size: 0.75rem; background: var(--surface); color: var(--text);
+}
+
+/* Mikrofon-Button: füllt sich je nach Lautstärke von unten nach oben.
+ * Die Füllgrenze selbst zeigt den Pegel (--mic-level: 0..1). */
+#mic-btn { position: relative; overflow: hidden; isolation: isolate; }
+#mic-btn::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: 0;
+  height: calc(var(--mic-level, 0) * 100%);
+  background: linear-gradient(180deg, #34d399, #16a34a);
+  opacity: .55; pointer-events: none;
+  transition: height .09s linear;
+}
+#mic-btn.off::after { display: none; }
+/* Mikrofon nicht freigegeben: Knopf deutlich markieren (Klick fragt erneut) */
+#mic-btn.fehler { border-color: var(--danger); box-shadow: 0 0 0 2px rgba(239, 68, 68, .35); }
+#mic-btn .btn-label { position: relative; z-index: 1; }
+.me-name { font-size: 0.875rem; color: var(--muted); }
+.avatar {
+  width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: 0.875rem;
+}
+
+.layout {
+  flex: 1; display: grid; padding: 14px; min-height: 0;
+  grid-template-columns: var(--w-left, 250px) 12px 1fr 12px var(--w-right, 330px);
+  grid-template-areas: "sidebar rzl call rzr chat";
+}
+.sidebar { grid-area: sidebar; }
+.center { grid-area: chat; }
+.call-panel { grid-area: call; }
+.rz-left { grid-area: rzl; }
+.rz-right { grid-area: rzr; }
+
+/* Zieh-Anker zwischen den Spalten */
+.resizer { cursor: col-resize; display: grid; place-items: center; touch-action: none; }
+.resizer::after {
+  content: ''; width: 4px; height: 46px; border-radius: 4px; background: var(--border);
+  transition: background .15s ease, height .15s ease;
+}
+.resizer:hover::after, .resizer.active::after { background: var(--accent); height: 72px; }
+.sidebar, .center, .call-panel {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  box-shadow: var(--shadow); display: flex; flex-direction: column; min-height: 0;
+}
+.sidebar-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px 8px; }
+.sidebar-head h2 { margin: 0; font-size: 0.9375rem; }
+.badge { background: var(--accent-soft); color: var(--accent); border-radius: 999px; padding: 2px 9px; font-size: 0.75rem; font-weight: 700; }
+
+.room-list { list-style: none; margin: 0; padding: 6px 8px; overflow-y: auto; flex: 1; }
+.room-list li {
+  padding: 10px 12px; border-radius: 11px; cursor: pointer; display: flex; align-items: center; gap: 9px;
+  font-size: 0.875rem; color: var(--text);
+}
+.room-list li:hover { background: var(--surface-2); }
+.room-list li.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.room-list li .room-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.room-count-inline { font-size: 0.6875rem; color: var(--muted); flex: none; }
+.room-list li.locked { color: var(--muted); }
+.room-list li.locked .room-dot { background: #cbd5e1; }
+.room-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); flex: none; }
+.room-form { display: flex; gap: 8px; padding: 10px; border-top: 1px solid var(--border); }
+.room-form input { flex: 1; }
+.room-form .btn { padding: 9px 14px; }
+
+/* Chat */
+.center-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; border-bottom: 1px solid var(--border); }
+.center-head h2 { margin: 0; font-size: 1rem; }
+.conn-status { font-size: 0.75rem; padding: 3px 10px; border-radius: 999px; }
+.conn-status.online { background: #e7f8ee; color: var(--green-text); }
+.conn-status.offline { background: #fdecec; color: var(--danger-text); }
+
+.messages { flex: 1; overflow-y: auto; padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; }
+.empty-hint { color: var(--muted); font-size: 0.875rem; text-align: center; margin: auto; }
+.msg { display: flex; gap: 10px; position: relative; }
+.msg .avatar { width: 34px; height: 34px; font-size: 0.7499rem; flex: none; }
+.msg-main { display: flex; flex-direction: column; gap: 3px; align-items: flex-start; max-width: 88%; min-width: 0; }
+.msg-body { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 8px 12px; max-width: 100%; }
+.msg-meta { font-size: 0.7499rem; color: var(--muted); margin-bottom: 3px; }
+.msg-content { font-size: 0.875rem; line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
+.msg-content code { background: #eef1f6; border-radius: 5px; padding: 1px 5px; font-family: Consolas, monospace; font-size: 0.8138rem; }
+.msg-content strong { font-weight: 700; }
+.msg-content a.msg-link { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.msg-content a.msg-link:hover { text-decoration-thickness: 2px; }
+.msg.own { flex-direction: row-reverse; }
+.msg.own .msg-main { align-items: flex-end; }
+.msg.own .msg-body { background: var(--accent-soft); border-color: #cfe0fb; }
+
+/* Antwort-Zitat innerhalb einer Nachricht */
+.msg-reply {
+  font-size: 0.7499rem; color: var(--muted); border-left: 3px solid var(--accent);
+  padding: 1px 0 1px 7px; margin-bottom: 5px; max-width: 320px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+/* Aktionen beim Überfahren einer Nachricht — untereinander (Antworten über
+ * Emoji-Reaktion), damit sie die Nachricht nicht in die Breite ziehen. */
+.msg-actions {
+  display: flex; flex-direction: column; gap: 4px; align-items: flex-start; opacity: 0; transition: opacity .12s ease;
+  align-self: flex-start; margin-top: 2px;
+}
+.msg:hover .msg-actions { opacity: 1; }
+.msg-actions .act {
+  border: 1px solid var(--border); background: var(--surface); border-radius: 8px;
+  cursor: pointer; font-size: 0.8125rem; line-height: 1; color: var(--text);
+  /* Beide Knöpfe exakt gleich groß (quadratisch), Symbol mittig. */
+  width: 28px; height: 28px; padding: 0; display: grid; place-items: center;
+}
+.msg-actions .act:hover { background: var(--surface-2); }
+
+/* Reaktionen: unter der Nachricht, leicht überlappend, Tooltip = wer */
+.msg-reactions { display: flex; margin-top: -6px; padding-left: 2px; }
+/* Bearbeiten einer eigenen Nachricht */
+.msg-edit {
+  width: 100%; min-width: 200px; font: inherit; font-size: 0.8138rem;
+  padding: 5px 8px; border: 1px solid var(--border); border-radius: 8px;
+  background: var(--surface); color: var(--text);
+}
+.msg-edit-knoepfe { display: flex; gap: 6px; margin-top: 6px; }
+.msg-edit-knoepfe .btn { font-size: 0.75rem; padding: 4px 10px; }
+.msg-reactions.hidden { display: none; }
+.msg-reactions .chip {
+  border: 1px solid var(--border); background: var(--surface); border-radius: 999px;
+  font-size: 0.7499rem; padding: 1px 8px; cursor: pointer; margin-left: -8px;
+  box-shadow: 0 1px 3px rgba(30, 55, 100, .12); line-height: 1.5;
+}
+.msg-reactions .chip:first-child { margin-left: 0; }
+.msg-reactions .chip:hover { z-index: 1; background: var(--surface-2); }
+.msg-reactions .chip.mine { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+
+/* Antwort-Leiste über dem Eingabefeld */
+.reply-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  margin: 0 12px; padding: 7px 10px; background: var(--surface-2);
+  border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 10px;
+}
+.reply-bar .reply-quote { font-size: 0.75rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Kurzer Hinweis unten im Chat (z. B. Reaktionsgrenze) */
+/* Einfarbige Piktogramme in Buttons */
+.btn svg { width: 16px; height: 16px; vertical-align: -3px; }
+.btn.icon svg { width: 18px; height: 18px; vertical-align: -4px; }
+.mtab svg { width: 15px; height: 15px; vertical-align: -3px; margin-right: 4px; }
+
+.toast {
+  position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%);
+  background: var(--text); color: #fff; font-size: 0.8125rem; padding: 8px 14px;
+  border-radius: 10px; box-shadow: var(--shadow); z-index: 60; max-width: 80vw;
+}
+
+/* Emoji-Popup für Reaktionen an der Nachricht */
+.react-pop {
+  display: flex; flex-wrap: wrap; gap: 4px; max-width: 260px; z-index: 50;
+  padding: 8px 12px; background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; box-shadow: var(--shadow);
+}
+.react-pop span { cursor: pointer; font-size: 1.25rem; padding: 3px 5px; border-radius: 8px; }
+.react-pop span:hover { background: var(--surface-2); }
+
+.chat-form { display: flex; gap: 8px; padding: 12px; border-top: 1px solid var(--border); }
+.chat-form input { flex: 1; }
+.emoji-picker {
+  display: flex; flex-wrap: wrap; gap: 4px; margin: 0 12px 12px;
+  padding: 8px 12px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px;
+}
+.emoji-picker span { cursor: pointer; font-size: 1.25rem; padding: 3px 5px; border-radius: 8px; }
+.emoji-picker span:hover { background: var(--surface); }
+
+/* Schriftgröße im Chat: kleines Bedienfeld unter dem „Aa"-Knopf */
+.font-pop {
+  display: flex; align-items: center; gap: 8px; z-index: 60;
+  padding: 8px 10px; background: var(--surface);
+  border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow);
+}
+.font-pop button {
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+  border-radius: 8px; padding: 4px 10px; font-size: 0.8125rem; font-family: inherit; cursor: pointer;
+}
+.font-pop button:hover { background: var(--surface); }
+#font-wert { font-size: 0.75rem; color: var(--muted); min-width: 44px; text-align: center; }
+
+/* Call panel */
+.call-panel { padding-bottom: 12px; }
+.video-grid {
+  flex: 1; min-height: 120px; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 10px; padding: 12px; overflow-y: auto; align-content: start; justify-items: center;
+}
+.video-tile {
+  position: relative; background: #0f172a; border-radius: 12px; overflow: hidden;
+  aspect-ratio: 4 / 3; display: grid; place-items: center; width: 100%; max-width: 520px;
+}
+.video-tile video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 75%; }
+/* Hochformat-Kameras: etwas mehr vom oberen Bild behalten (Gesicht), Rest oben
+ * abschneiden — 100% (ganz oben weg) schnitt den Kopf ab, 50% (mittig) sah aus
+ * wie schief gehalten. Bildschirmfreigabe bleibt mittig. */
+.video-tile .tile-label {
+  position: absolute; left: 6px; bottom: 6px; background: rgba(0,0,0,.55); color: #fff;
+  font-size: 0.6875rem; padding: 2px 7px; border-radius: 7px;
+}
+.video-tile .tile-avatar {
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 1;
+  width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--accent); color: #fff; font-weight: 700; font-size: 1.25rem;
+}
+/* Kamerabild aus -> Initialen statt Standbild */
+.video-tile.cam-off video { visibility: hidden; }
+.video-tile.screen video { object-fit: contain; object-position: center center; }
+/* Eigenes Kamerabild spiegeln (nur Vorschau des Teilnehmers) */
+.video-tile.mirrored video { transform: scaleX(-1); }
+/* Eigene geteilte Quelle deutlich hervorheben (was genau geteilt wird) */
+.video-tile.sharing { box-shadow: 0 0 0 3px var(--accent-2), 0 0 14px rgba(99, 102, 241, .5); }
+.video-tile.sharing .tile-label { background: var(--accent-2); }
+
+/* Hinweisleiste für den Teilenden */
+.share-banner {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  margin: 10px 12px 0; padding: 8px 10px; border-radius: 10px;
+  background: #eef2ff; border: 1px solid #c7d2fe; color: #4338ca; font-size: 0.8125rem; font-weight: 600;
+}
+.share-banner .btn { font-size: 0.75rem; padding: 5px 9px; flex: none; }
+/* Sprech-Anzeige: sichtbarer Rahmen, wenn am Kachel-Mikrofon gesprochen wird */
+.video-tile.speaking {
+  box-shadow: 0 0 0 3px var(--green), 0 0 14px rgba(34, 197, 94, .55);
+}
+
+/* Anruf-Leiste: nur Symbole, die Beschriftung fährt beim Überfahren weich auf. */
+.call-bar .btn .lbl {
+  display: inline-block; max-width: 0; opacity: 0; overflow: hidden; white-space: nowrap;
+  margin-left: 0; vertical-align: bottom;
+  transition: max-width .2s ease, opacity .16s ease, margin-left .2s ease;
+}
+/* Aufklappen nur mit Maus/Tastatur — auf dem Handy (Touch) bleiben die Knöpfe
+ * kompakt, sonst springt die Leiste beim Tippen auseinander. */
+@media (hover: hover) and (pointer: fine) {
+  .call-bar .btn:hover .lbl,
+  .call-bar .btn:focus-visible .lbl { max-width: 180px; opacity: 1; margin-left: 6px; }
+}
+/* Hintergrund-Knopf gibt es nur am Handy (am PC steht die Auswahl in der Leiste) */
+.call-bar #bg-btn { display: none; }
+
+/* Sammelknopf Mikrofon+Kamera: zwei Symbole, jedes in der normalen Symbolgröße */
+#av-btn .btn-label { display: inline-flex; align-items: center; gap: 2px; }
+#av-btn svg { width: 16px; height: 16px; vertical-align: -3px; }
+#av-btn { padding-left: 9px; padding-right: 9px; }
+
+.in-call { display: flex; gap: 8px; flex-wrap: wrap; }
+.in-call .btn { font-size: 0.8125rem; padding: 7px 9px; }
+
+.bg-row { display: flex; align-items: center; gap: 8px; padding: 4px 8px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; }
+.bg-label { display: flex; align-items: center; gap: 6px; font-size: 0.8125rem; color: var(--muted); white-space: nowrap; }
+.bg-label select { padding: 6px 8px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.8125rem; background: var(--surface); color: var(--text); }
+.bg-row input { width: 190px; font-size: 0.75rem; padding: 6px 8px; }
+/* Kleine Option „Verlauf" neben der Hintergrundfarbe */
+.bg-grad {
+  display: inline-flex; align-items: center; gap: 5px; cursor: pointer;
+  font-size: 0.75rem; color: var(--muted); white-space: nowrap;
+}
+.bg-row .bg-grad input { width: auto; padding: 0; margin: 0; }
+#bg-file-label { cursor: pointer; white-space: nowrap; }
+.bg-color { width: 44px; height: 30px; padding: 2px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); cursor: pointer; }
+.bg-hint { margin: 0; font-size: 0.75rem; color: var(--accent); white-space: nowrap; max-width: 200px; overflow: hidden; text-overflow: ellipsis; }
+
+/* Status-Ampel (Anwesenheit) */
+.status-dot, .tile-status { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex: none; }
+.s-active { background: var(--green); }
+.s-idle { background: #f59e0b; }
+.s-away { background: #94a3b8; }
+.s-offline { background: #cbd5e1; }
+.tile-status { position: absolute; top: 8px; right: 8px; box-shadow: 0 0 0 2px rgba(255, 255, 255, .6); z-index: 1; }
+
+.participants { padding: 10px 14px 0; }
+.participants h3 { margin: 8px 0; font-size: 0.8125rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.participant-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: row; flex-wrap: wrap; gap: 6px; }
+.participant-list li {
+  display: inline-flex; align-items: center; gap: 6px; font-size: 0.75rem;
+  background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px; padding: 3px 9px;
+}
+.participant-list .dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+
+/* Info-Zeile direkt unter der Topbar — immer maximal zwei Zeilen, damit sie das
+ * Layout nicht sprengen kann (auch nicht auf dem Handy). */
+.info-bar {
+  padding: 6px 14px; font-size: 0.8125rem; line-height: 1.35;
+  background: #eef4ff; border-bottom: 1px solid var(--border); color: #2f5fb3;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.info-bar.warn { background: #fdecec; border-color: #f7cfcf; color: #b03a3a; }
+.info-bar.ok { background: #e7f8ee; border-color: #cbeed8; color: #217a4b; }
+
+/* ---------- Dialog (Raumeinstellungen / Verwaltung) ---------- */
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(24, 36, 56, .35); z-index: 80;
+  display: grid; place-items: center; padding: 20px;
+}
+.modal-card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 18px;
+  box-shadow: var(--shadow); width: 100%; max-width: 580px; max-height: 86vh; display: flex; flex-direction: column;
+}
+.modal-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; border-bottom: 1px solid var(--border); }
+.modal-head h2 { margin: 0; font-size: 1rem; }
+.modal-body { padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; overflow: auto; }
+.modal-field { display: flex; flex-direction: column; gap: 6px; }
+.modal-label { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.modal-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.modal-row input { flex: 1; min-width: 140px; }
+.member-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; background: var(--surface-2);
+}
+.member-name { font-size: 0.875rem; }
+.member-mail { font-size: 0.75rem; color: var(--muted); }
+.role-select { padding: 6px 8px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.8125rem; background: var(--surface); color: var(--text); }
+.center-head-right { display: flex; align-items: center; gap: 8px; }
+
+/* ---------- Mobilansicht: ein Bereich nach dem anderen (keine Überlappung) ---------- */
+.mobile-tabs { display: none; }
+@media (max-width: 900px) {
+  /* Höhe NICHT mehr aus einer festen Zahl ableiten (Topbar-Änderungen haben das
+   * Layout gesprengt): die Fläche füllt einfach den Rest unter der Topbar. */
+  .layout { display: block; flex: 1; min-height: 0; padding: 8px; overflow: hidden; }
+  .layout > .sidebar, .layout > .center, .layout > .call-panel { display: none; height: 100%; max-height: none; min-height: 0; }
+  body[data-panel="rooms"]   .layout > .sidebar    { display: flex; }
+  body[data-panel="meeting"] .layout > .call-panel { display: flex; }
+  body[data-panel="chat"]    .layout > .center      { display: flex; }
+  .resizer { display: none !important; }
+  .mobile-tabs { display: flex; gap: 6px; padding: 8px 10px 0; background: var(--surface); border-bottom: 1px solid var(--border); }
+  .mobile-tabs .mtab {
+    flex: 1; border: 1px solid var(--border); background: var(--surface-2); color: var(--muted);
+    border-radius: 10px; padding: 9px 6px; font-size: 0.8125rem; cursor: pointer;
+  }
+  .mobile-tabs .mtab.active { background: var(--accent-soft); border-color: #cfe0fb; color: var(--accent); font-weight: 600; }
+  /* Kopfzeile auf dem Handy: Profilbild + Abmelden fest oben rechts, darunter die Anruf-Leiste */
+  .topbar { padding: 8px 10px; display: grid; column-gap: 8px; row-gap: 6px; align-items: center;
+            grid-template-columns: auto 1fr auto auto;
+            grid-template-areas: "brand mitte avatar logout" "bar bar bar bar"; }
+  .topbar .brand-zone { grid-area: brand; }
+  .topbar .brand.small { grid-area: brand; }
+  .topbar-right { display: contents; }
+  .call-bar { grid-area: bar; }
+  .me-name { display: none; }
+  #supervisor-btn { grid-area: mitte; justify-self: end; }
+  #me-name { grid-area: mitte; }
+  #me-avatar { grid-area: avatar; justify-self: end; }
+  #logout-btn { grid-area: logout; justify-self: end; }
+  /* Handy: Leiste schlank halten — Hintergrund- und Geräteauswahl stehen im
+   * Beitrittsdialog. Sonst frisst die Topbar einen Großteil des Bildschirms.
+   * Hinweis-/Rettungsknöpfe (bg-hint, „Kamera ungefiltert zeigen") bleiben sichtbar. */
+  /* Bildschirm teilen ist am Handy unbrauchbar (Android gibt nur den ganzen
+   * Bildschirm frei, inkl. der App selbst) -> Schaltfläche dort ausblenden. */
+  .call-bar #screen-btn { display: none !important; }
+  /* Am Handy ist die Hintergrund-Auswahl ausgeblendet -> eigener Knopf mit Dialog */
+  .call-bar #bg-btn { display: inline-flex; }
+  .call-bar .qual-select { display: none; }   /* Qualität steht im Beitrittsdialog */
+  .call-bar .bg-label,
+  .call-bar #bg-color,
+  .call-bar #bg-image,
+  .call-bar #bg-file-label,
+  .call-bar .dev-select { display: none !important; }
+  .call-bar .bg-row { padding: 0; background: transparent; border: 0; gap: 6px; }
+  .call-bar .bg-row:empty { display: none !important; }
+  .call-bar .bg-hint { max-width: 42vw; }
+  .call-bar { gap: 6px; }
+  /* Videobild oben, Teilnehmerliste darunter erreichbar */
+  .layout > .call-panel { overflow-y: auto; }
+  .video-grid { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); flex: 0 0 auto; max-height: 52vh; }
+  .mtab-badge { background: var(--accent); color: #fff; border-radius: 999px; padding: 0 6px; font-size: 0.6875rem; margin-left: 2px; }
+}
+
+/* ---------- Teilen-Ansicht: eigener Bühnenbereich (siehe .share-stage) ---------- */
+/* Hinweis über der eigenen Kachel (z. B. Filter nicht verfügbar) */
+.tile-notice {
+  position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column;
+  gap: 10px; align-items: center; justify-content: center; text-align: center; padding: 12px;
+  background: rgba(15, 23, 42, .78); color: #fff; font-size: 0.8125rem; border-radius: 12px;
+}
+.tile-notice-text { max-width: 92%; line-height: 1.4; }
+.tile-notice .btn { font-size: 0.75rem; padding: 6px 10px; }
+
+/* Diagnose-Anzeige (?debug=1) */
+.diag {
+  position: fixed; left: 8px; bottom: 8px; z-index: 90; max-width: 92vw;
+  background: rgba(15, 23, 42, .88); color: #e2e8f0; font: 11px/1.45 Consolas, monospace;
+  padding: 8px 10px; border-radius: 8px; pointer-events: none; white-space: pre-wrap;
+}
+
+/* Fehler beim Anrufstart – gross und deutlich */
+.call-error {
+  display: flex; flex-direction: column; gap: 12px; align-items: center; justify-content: center;
+  height: 100%; padding: 18px; text-align: center;
+}
+.call-error-text { font-size: 0.875rem; line-height: 1.5; color: #b03a3a; max-width: 92%; white-space: pre-wrap; }
+
+/* Beitritts-Abfrage vor dem Betreten eines Raums */
+.beitritt-name { font-size: 1rem; font-weight: 600; }
+.beitritt-text { font-size: 0.875rem; color: var(--text); }
+.beitritt-warn { font-size: 0.8125rem; color: #9a5b16; }
+
+/* Beitritts-Dialog: deutlich hervorgehoben */
+.beitritt-head { border-left: 3px solid var(--accent); padding-left: 10px; display: flex; flex-direction: column; gap: 4px; }
+.beitritt-hinweis { font-size: 0.8125rem; color: var(--muted); line-height: 1.45; }
+/* Zeilen in den Beitritts-/Hintergrunddialogen: eigener Abstand, weil der
+ * Dialoginhalt in einem einfachen div ohne Flex-Gap steckt und die Zeilen
+ * sonst direkt aufeinander kleben. */
+.beitritt-zeile { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+.beitritt-titel { width: 92px; font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.beitritt-zeile select { flex: 1; min-width: 130px; }
+.beitritt-label { display: inline-flex; align-items: center; gap: 6px; font-size: 0.8125rem; white-space: nowrap; }
+.beitritt-label input { width: auto; }
+.beitritt-wert { font-size: 0.875rem; }
+.beitritt-knoepfe { margin-top: 30px; }   /* extra Abstand zwischen Optionen und Knöpfen */
+
+/* Kein Zugriff auf die Geräte -> Auswahl rot */
+.dev-select.fehler { border-color: var(--danger); color: var(--danger-text); background: #fdecec; }
+.call-error.kompakt { height: auto; padding: 10px; }
+.call-error.kompakt .call-error-text { font-size: 0.8125rem; }
+
+/* ---------- Dashboard (Mitte, wenn kein Raum gewählt ist) ---------- */
+.dashboard { flex: 1; overflow-y: auto; padding: 20px 22px; display: flex; flex-direction: column; gap: 10px; }
+.dashboard h2 { margin: 0; font-size: 1.25rem; }
+.dash-knoepfe { display: flex; gap: 8px; flex-wrap: wrap; margin: 4px 0 6px; }
+.dash-untertitel { margin: 8px 0 0; font-size: 0.8125rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.dash-raeume { display: flex; flex-direction: column; gap: 8px; }
+.dash-raum {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px;
+  background: var(--surface-2); cursor: pointer;
+}
+.dash-raum:hover { background: var(--accent-soft); border-color: #cfe0fb; }
+.dash-raum-name { font-size: 0.875rem; font-weight: 600; }
+.dash-raum-info { font-size: 0.75rem; color: var(--muted); }
+.dash-raum.gesperrt { cursor: default; opacity: .7; }
+#brand-home { cursor: pointer; }
+
+/* ---------- Dashboard ersetzt den Meeting-Inhalt (mittlere Spalte) ---------- */
+.call-panel.zeigt-dashboard .video-grid,
+.call-panel.zeigt-dashboard .participants,
+.call-panel.zeigt-dashboard #share-banner,
+.call-panel.zeigt-dashboard #share-stage,
+.call-panel.zeigt-dashboard #call-count { display: none; }
+.call-panel .dashboard { flex: 1; }
+
+/* ---------- Chat gesperrt (kein Raum gewählt) ---------- */
+.chat-offline {
+  margin: 10px 12px 0; padding: 8px 12px; border-radius: 10px;
+  background: #fdecec; border: 1px solid #f7cfcf; color: #b03a3a;
+  font-size: 0.8125rem; font-weight: 600; text-align: center;
+}
+.chat-form.gesperrt input,
+.chat-form.gesperrt .btn { opacity: .55; cursor: not-allowed; }
+
+/* ---------- Sammelknopf Mikrofon+Kamera: nur bei BEIDEN aus rot ----------
+ * on = beide an, off = beide aus (rot), teil = genau eines aus (neutral). */
+#av-btn.toggle.teil { background: #fff1e0; border-color: #ffce9e; color: #b45309; }
+
+/* ---------- Gemuteter Teilnehmer: roter Rahmen um die Kamerakachel ---------- */
+.video-tile.muted { box-shadow: 0 0 0 3px var(--danger), 0 0 14px rgba(220, 38, 38, .5); }
+.video-tile.muted .tile-label { background: rgba(176, 58, 58, .85); }
+
+/* ---------- Bühne: geteilter Bildschirm als eigenes Fenster ----------
+ * Kein Kopfband im Fenster selbst (kostete Höhe) — die Beschriftung steht in der
+ * Hinweisleiste darüber; der Maximieren-Knopf liegt sichtbar AUF dem Bild. */
+.share-stage {
+  position: relative; display: flex; flex-direction: column;
+  margin: 10px 12px 0; height: 320px; min-height: 140px;
+  background: #0f172a; border-radius: 12px; overflow: hidden;
+  box-shadow: 0 0 0 3px var(--accent-2);
+}
+.share-stage-body { position: relative; flex: 1; min-height: 0; }
+.share-stage-body video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #0f172a; }
+.share-max-btn {
+  position: absolute; top: 10px; right: 10px; z-index: 2;
+  width: 36px; height: 36px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, .28);
+  background: rgba(15, 23, 42, .6); color: #fff; font-size: 1.0625rem; line-height: 1;
+  cursor: pointer; display: grid; place-items: center;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .4); opacity: .95;
+  transition: background .15s ease, opacity .15s ease;
+}
+.share-max-btn:hover, .share-max-btn:focus-visible { background: rgba(15, 23, 42, .9); opacity: 1; }
+.share-resize {
+  position: absolute; right: 0; bottom: 0; width: 18px; height: 18px;
+  cursor: nwse-resize; background: linear-gradient(135deg, transparent 50%, rgba(255,255,255,.45) 50%);
+  border-bottom-right-radius: 12px;
+}
+/* Kamera des Teilenden: im Vollbild als kleines, frei verschiebbares Fenster.
+ * Im Normalbetrieb steht die Kachel ohnehin in der Leiste — dann ist sie aus. */
+.share-pip {
+  position: absolute; top: 12px; left: 12px; z-index: 3;
+  width: 200px; aspect-ratio: 4 / 3; border-radius: 10px; overflow: hidden;
+  background: #0f172a; box-shadow: 0 8px 24px rgba(0, 0, 0, .5);
+  cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none;
+}
+.share-pip.dragging { cursor: grabbing; }
+.share-pip video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.share-pip .tile-label { position: absolute; left: 5px; bottom: 5px; font-size: 0.625rem; padding: 1px 6px; }
+@media (max-width: 900px) { .share-pip { width: 128px; } }
+/* Maximiert: die Bühne legt sich über das ganze Fenster. */
+.share-stage.maximized { position: fixed; inset: 0; margin: 0; height: auto; border-radius: 0; z-index: 70; }
+.share-stage.maximized .share-resize { display: none; }
+@media (max-width: 900px) { .share-stage { height: 200px; } }
+
+/* ---------- Während des Teilens: Kacheln als schmale Leiste OBEN ----------
+ * Die Bühne bekommt den restlichen Platz (möglichst groß), die Teilnehmer stehen
+ * als kleine, waagerecht scrollbare Leiste darüber. */
+.call-panel.teilt > .sidebar-head { order: 0; }
+.call-panel.teilt > #share-banner { order: 1; }
+.call-panel.teilt > #video-grid { order: 2; }
+.call-panel.teilt > #share-stage { order: 3; }
+.call-panel.teilt > .participants { order: 4; }
+.call-panel.teilt > #video-grid {
+  flex: 0 0 auto; display: flex; flex-direction: row; gap: 8px;
+  align-items: flex-start; justify-items: stretch; align-content: flex-start;
+  overflow-x: auto; overflow-y: hidden; scrollbar-width: thin;
+  padding: 8px 12px 2px; min-height: 0; max-height: none;
+}
+.call-panel.teilt > #video-grid .video-tile {
+  flex: 0 0 auto; width: 128px; max-width: 128px; aspect-ratio: 4 / 3;
+}
+.call-panel.teilt > #share-stage {
+  flex: 1 1 auto; height: auto; min-height: 180px; margin: 2px 12px 8px;
+}
+
+/* Doppelklick auf eine Kachel: maximiert (über dem Rest, Escape/Doppelklick zurück) */
+.video-tile.tile-max {
+  position: fixed; inset: 4vh 4vw; width: auto; max-width: none; height: auto;
+  aspect-ratio: auto; z-index: 76; box-shadow: 0 16px 60px rgba(0, 0, 0, .5);
+}
+.video-tile.tile-max video { object-fit: contain; }
+.video-tile { cursor: zoom-in; }
+
+/* ---------- Medien im Chat ---------- */
+.msg-media { display: flex; flex-direction: column; gap: 6px; max-width: 100%; }
+.msg-media-img {
+  display: block; max-width: 260px; max-height: 260px; border-radius: 10px;
+  border: 1px solid var(--border); cursor: pointer; background: var(--surface-2);
+}
+.msg-media-bar { display: flex; align-items: center; gap: 8px; font-size: 0.7499rem; }
+/* PDF-Vorschau (erste Seite) */
+.msg-media-thumb {
+  display: block; width: 220px; max-width: 100%; border-radius: 10px;
+  border: 1px solid var(--border); background: var(--surface-2); cursor: pointer;
+}
+.msg-media-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 200px; color: var(--muted); }
+.msg-media-save { font-size: 0.7499rem; padding: 3px 8px; border: 1px solid var(--border); text-decoration: none; color: var(--accent); }
+
+/* ---------- Filter-Labor (temporär) ---------- */
+.lab {
+  position: fixed; right: 14px; bottom: 14px; z-index: 92; width: 320px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+  box-shadow: var(--shadow); padding: 10px 12px 12px; font-size: 0.8125rem;
+}
+.lab-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.lab-head strong { font-size: 0.875rem; }
+.lab-tag { font-size: 0.625rem; background: var(--accent-soft); color: var(--accent); border-radius: 999px; padding: 1px 7px; }
+.lab-x { margin-left: auto; border: 0; background: transparent; cursor: pointer; font-size: 0.875rem; color: var(--muted); }
+.lab-zeile { display: flex; align-items: center; gap: 7px; margin: 5px 0; }
+.lab-zeile input[type="checkbox"] { width: auto; margin: 0; }
+.lab-zeile span { color: var(--muted); }
+.lab-zeile select { margin-left: auto; max-width: 175px; font-size: 0.75rem; padding: 3px 6px; border-radius: 7px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); }
+.lab-knoepfe { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0 6px; }
+.lab-knoepfe button { flex: 1 1 auto; font-size: 0.75rem; padding: 5px 8px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); cursor: pointer; font-family: inherit; }
+.lab-knoepfe button:hover { background: var(--surface); }
+.lab-metrics { font-size: 0.6875rem; color: var(--muted); background: var(--surface-2); border-radius: 8px; padding: 6px 8px; line-height: 1.35; }
+@media (max-width: 900px) { .lab { width: calc(100% - 28px); left: 14px; right: 14px; bottom: 10px; } }
+
+/* ---------- Kontextmenü in der Raumleiste ---------- */
+.raum-menu {
+  position: fixed; z-index: 95; min-width: 180px; padding: 4px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--shadow);
+}
+.raum-menu-item {
+  display: block; width: 100%; text-align: left; padding: 8px 10px; border: 0; border-radius: 8px;
+  background: transparent; color: var(--text); font-size: 0.8125rem; font-family: inherit; cursor: pointer;
+}
+.raum-menu-item:hover { background: var(--surface-2); }
+.raum-menu-item.danger { color: var(--danger); }
+.raum-menu-item.hint { color: var(--muted); cursor: default; font-style: italic; }
+
+/* ---------- Online-Suche in der Raumverwaltung ---------- */
+.online-list { display: flex; flex-direction: column; gap: 6px; margin: 8px 0 4px; }
+.online-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 6px 8px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px;
+}
+.online-hinweis { font-size: 0.75rem; color: var(--muted); }
+.online-punkt {
+  display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 999px;
+  background: #e7f8ee; color: #217a4b; font-size: 0.625rem; font-weight: 700; vertical-align: 1px;
+}
+
+/* ---------- Zahnrad (Raumeinstellungen) an Einträgen ---------- */
+/* Ausgeblendete Farbverlaufs-Definition für die Piktogramme (index.html) */
+.icon-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+.room-gear {
+  border: 0; background: transparent; cursor: pointer; padding: 3px;
+  border-radius: 6px; flex: none; line-height: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  opacity: .6; transition: opacity .15s ease, background .15s ease;
+}
+.room-gear svg { width: 15px; height: 15px; display: block; }
+.room-list li:hover .room-gear, .room-gear:focus-visible { opacity: 1; }
+.room-gear:hover { background: var(--surface); }
+.dash-aktionen { display: flex; align-items: center; gap: 6px; flex: none; }
+.dash-del:hover { background: #fdecec; }
