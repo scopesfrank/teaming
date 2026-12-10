@@ -1,0 +1,25 @@
+name: CI
+
+on:
+  push:
+    branches: [ master ]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Server tests (API / WebSocket / security)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: Run server-level tests
+        run: node --test tests/api.test.js tests/security.test.js tests/medien.test.js
+      # DOM/UI tests (tests/ui-*.test.js, a11y, beitritt-dialog, chat-layout, links) need a
+      # local headless Chrome; run them locally via `npm test`. See docs/TESTING.md.
