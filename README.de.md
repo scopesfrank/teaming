@@ -12,7 +12,7 @@ Fokus-MVP mit den drei wichtigsten Funktionen:
 ## Start
 
 ```bash
-cd C:/Users/User/Hermes/teaming
+cd ./teaming
 npm install
 npm start
 ```
@@ -58,7 +58,7 @@ Zwei Wege dorthin:
 
 ```bash
 TEAMING_HTTP=1 node server.js                      # App lokal auf http://localhost:8010
-C:/Users/User/Hermes/tools/cloudflared.exe tunnel --url http://localhost:8010
+./tools/cloudflared.exe tunnel --url http://localhost:8010
 # -> gibt eine https://<zufall>.trycloudflare.com Adresse aus (gültiges Zertifikat)
 ```
 
@@ -269,7 +269,7 @@ zählt weiterhin nur die Eingabe **im Browserfenster**.
 ## Test
 
 ```bash
-cd C:/Users/User/Hermes/teaming
+cd ./teaming
 npm test
 ```
 Prüft: `GET /` = 200, Registrierung/Login, Raum+Nachricht (REST), Antwort mit Zitat
@@ -305,11 +305,11 @@ Kalender, 1:1-DMs, Aufzeichnung, Breakout Rooms.
 Der Betriebsordner `teaming-deploy` wird aus der Quelle `teaming` erzeugt. Nach **jeder** Änderung ausführen:
 
 ```bash
-cd C:/Users/User/Hermes/teaming
+cd ./teaming
 node scripts/sync-deploy.cjs
 ```
 
-Kopiert nur die zum Betreiben nötigen Dateien (u. a. `server.js`, `db.js`, `public/`, `scripts/`, `package.json`) nach `teaming-deploy` — ohne `tests/`, `node_modules/`, Datenbank, Zertifikate und Logs. Unveränderte Dateien werden nicht angefasst; es wird nur gelöscht, was der Sync selbst früher angelegt hat (`.deploy-manifest.json`). Zielordner optional als Argument: `node scripts/sync-deploy.cjs [zielordner]` (Standard: `C:\Users\User\Hermes\teaming-deploy`).
+Kopiert nur die zum Betreiben nötigen Dateien (u. a. `server.js`, `db.js`, `public/`, `scripts/`, `package.json`) nach `teaming-deploy` — ohne `tests/`, `node_modules/`, Datenbank, Zertifikate und Logs. Unveränderte Dateien werden nicht angefasst; es wird nur gelöscht, was der Sync selbst früher angelegt hat (`.deploy-manifest.json`). Zielordner optional als Argument: `node scripts/sync-deploy.cjs [zielordner]` (Standard: `.\teaming-deploy`).
 
 ## Status
 
