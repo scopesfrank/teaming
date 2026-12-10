@@ -318,3 +318,9 @@ Kopiert nur die zum Betreiben nötigen Dateien (u. a. `server.js`, `db.js`, `pub
 ## Status
 
 Fokus-MVP (Version 1.0.0) — funktionsfähig und durch Tests abgedeckt. Umgesetzt: Chat, Videocall, Bildschirmfreigabe, Räume/Rollen/Supervisor, virtueller Hintergrund, Härtung. Geprüft über `npm test` (siehe „Test"). Bewusst nicht enthalten: Threads, Datei-Upload, Cloud-Anbindung, Kalender, 1:1-DMs, Aufzeichnung, Breakout Rooms.
+
+##
+
+## Entwicklung & Provenienz
+
+Dieses Projekt wurde aus Sicherheitsgründen zunächst in einer isolierten lokalen Umgebung entwickelt. Das öffentliche Repository startet mit einem bereinigten Snapshot; es enthält nicht die ursprüngliche private Commit-Historie. Die Weiterentwicklung erfolgt inkrementell in diesem Repository - mit öffentlicher CI, signierten Commits und Release-Tags. Alle Secrets und umgebungsspezifischen Daten wurden vor der Veröffentlichung entfernt.

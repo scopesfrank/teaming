@@ -312,3 +312,9 @@ Copies only the files needed to operate (incl. `server.js`, `db.js`, `public/`, 
 ## Status
 
 Focus MVP (version 1.0.0) — functional and covered by tests. Implemented: chat, video call, screen sharing, rooms/roles/supervisor, virtual background, hardening. Verified via `npm test` (see "Test"). Deliberately not included: threads, file upload, cloud connection, calendar, 1:1 DMs, recording, breakout rooms.
+
+##
+
+## Development & provenance
+
+This project was initially developed in an isolated local environment for security reasons. The public repository starts with a sanitized snapshot; it does not contain the original private commit history. Future development is done incrementally in this repository with public CI, signed commits, and release tags. All secrets and environment-specific data were removed before publication.
