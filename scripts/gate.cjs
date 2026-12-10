@@ -17,11 +17,12 @@ const io = require('../log');
  * Exit: 0 = PASS (auch mit Warnungen), 1 = mindestens ein BLOCK.
  *
  * Zwei Prüfgruppen:
- *   COMPLIANCE  (C1..C6) — Härtung, Geheimnisse, Datenschutz-Hinweis
+ *   COMPLIANCE  (C1..C7) — Härtung, Geheimnisse, Datenschutz-Hinweis, Pfad-Leak
  *   RELEASE     (R1..R5) — Tests, Deploy-Ordner, Reproduzierbarkeit, Live-Check
  */
 
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 
@@ -142,6 +143,37 @@ function c6Datenschutz() {
        : 'README nennt keinen Datenschutz-/DSGVO-Hinweis (empfohlen: Datenhaltung/Art. 13)');
 }
 
+function c7PathLeak() {
+  // Maschinenspezifische Leaks: Windows-Nutzerpfade, macOS-Home, eigener Hostname.
+  const win = new RegExp('[A-Za-z]:[\\\\/]{1,2}Users[\\\\/]');
+  const mac = /\/Users\/[A-Za-z0-9._-]+\//;
+  const host = (process.env.COMPUTERNAME || os.hostname() || '').trim();
+  const skipDirs = new Set(['node_modules', '.git', 'backups', 'media', 'certs']);
+  const treffer = [];
+  const scan = (dir) => {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (e.isDirectory()) { if (!skipDirs.has(e.name)) scan(path.join(dir, e.name)); continue; }
+      const abs = path.join(dir, e.name);
+      if (abs === path.join(ROOT, 'scripts', 'gate.cjs')) continue; // eigene Muster nicht scannen
+      let st; try { st = fs.statSync(abs); } catch { continue; }
+      if (st.size > 2_000_000) continue;
+      let t; try { t = fs.readFileSync(abs, 'utf8'); } catch { continue; }
+      if (t.includes('\u0000')) continue; // binär
+      const rel = path.relative(ROOT, abs).replace(/\\/g, '/');
+      t.split(/\r?\n/).forEach((ln, i) => {
+        if (win.test(ln) || mac.test(ln) || (host.length >= 6 && ln.includes(host))) {
+          treffer.push(`${rel}:${i + 1}`);
+        }
+      });
+    }
+  };
+  try { scan(ROOT); } catch { /* egal */ }
+  add('C7', 'COMPLIANCE', 'BLOCK', treffer.length === 0,
+    treffer.length ? 'maschinenspezifische Pfade/Hostname im Code: ' + treffer.slice(0, 6).join(', ') + (treffer.length > 6 ? ` (+${treffer.length - 6})` : '')
+                   : 'keine maschinenspezifischen Pfade/Home-Verzeichnisse/Hostnamen in den Dateien',
+    'absolute Nutzerpfade durch relative Pfade ersetzen');
+}
+
 // ---------------------------------------------------------------------------
 // RELEASE
 // ---------------------------------------------------------------------------
@@ -227,7 +259,7 @@ async function r5Live() {
 // ---------------------------------------------------------------------------
 
 (async function main() {
-  c1Headers(); c2DeploySecrets(); c3SourceSecrets(); c4Gitignore(); c5StaticRoot(); c6Datenschutz();
+  c1Headers(); c2DeploySecrets(); c3SourceSecrets(); c4Gitignore(); c5StaticRoot(); c6Datenschutz(); c7PathLeak();
   r1Tests(); r2DeployPresent(); r3DeployDrift(); r4Meta(); await r5Live();
 
   const blocks = results.filter((r) => !r.ok && r.level === 'BLOCK');
