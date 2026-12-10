@@ -20,6 +20,7 @@ const ZIEL = path.resolve(process.argv[2] || path.join(ROOT, '..', 'teaming-depl
 /* Was gehört in die Auslieferung? */
 const DATEIEN = [
   'server.js',
+  'log.js',
   'db.js',
   'package.json',
   'package-lock.json',
