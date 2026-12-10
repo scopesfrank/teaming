@@ -4,6 +4,7 @@ teaming.db-journal
 teaming.db-wal
 teaming.db-shm
 *.log
+!docs/test-evidence/*.log
 certs/
 supervisor.json
 .teaming-secret
