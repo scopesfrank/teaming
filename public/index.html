@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Teaming</title>
+<link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <!-- Farbverlauf für die Symbol-Piktogramme (Zahnrad/Mülleimer) — dieselben
+       Farben wie das Teaming-Logo (--accent → --accent-2). -->
+  <svg class="icon-defs" width="0" height="0" aria-hidden="true" focusable="false"><defs>
+    <linearGradient id="teaming-icon-grad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" style="stop-color:var(--accent)" />
+      <stop offset="1" style="stop-color:var(--accent-2)" />
+    </linearGradient>
+  </defs></svg>
+  <!-- ============ AUTH ============ -->
+  <div id="auth-view" class="auth-view">
+    <div class="auth-card">
+      <div class="brand">
+        <div class="brand-logo">T</div>
+        <div>
+          <h1>Teaming</h1>
+          <p class="muted">Kurse gemeinsam — Chat, Video, Bildschirm.</p>
+        </div>
+      </div>
+
+      <div class="tabs">
+        <button id="tab-login" class="tab active" type="button">Anmelden</button>
+        <button id="tab-register" class="tab" type="button">Registrieren</button>
+      </div>
+
+      <form id="login-form" class="form">
+        <label>E-Mail<input id="login-email" type="email" autocomplete="email" required /></label>
+        <label>Passwort<input id="login-password" type="password" autocomplete="current-password" required /></label>
+        <button class="btn primary" type="submit">Anmelden</button>
+      </form>
+
+      <form id="register-form" class="form hidden">
+        <label>Anzeigename<input id="reg-name" type="text" required /></label>
+        <label>E-Mail<input id="reg-email" type="email" autocomplete="email" required /></label>
+        <label>Passwort (min. 6)<input id="reg-password" type="password" autocomplete="new-password" required /></label>
+        <button class="btn primary" type="submit">Konto anlegen</button>
+      </form>
+
+      <p id="auth-error" class="error hidden"></p>
+    </div>
+  </div>
+
+  <!-- ============ APP ============ -->
+  <div id="app-view" class="app-view hidden">
+    <header class="topbar">
+      <div class="brand-zone">
+        <div class="brand small" id="brand-home" title="Zum Dashboard" role="button">
+          <div class="brand-logo">T</div>
+          <span class="app-name">Teaming</span>
+        </div>
+        <button id="font-btn" class="btn ghost icon" type="button"
+                title="Schriftgröße der Oberfläche" aria-label="Schriftgröße der Oberfläche"
+                aria-haspopup="dialog" aria-expanded="false">Aa</button>
+      </div>
+      <div id="call-bar" class="call-bar">
+          <div id="bg-row" class="bg-row">
+            <label class="bg-label">Hintergrund
+              <select id="bg-mode">
+                <option value="blur" selected>Weichzeichnen</option>
+                <option value="color">Einfarbig</option>
+                <option value="image">Eigenes Bild</option>
+                <option value="none">Aus</option>
+              </select>
+            </label>
+            <input id="bg-color" type="color" class="hidden bg-color" value="#dbe4f0" title="Hintergrundfarbe wählen" />
+            <label id="bg-grad-label" class="bg-grad hidden" title="Leichter Verlauf von hell nach dunkel in der gewählten Farbe">
+              <input id="bg-grad" type="checkbox" /> Verlauf
+            </label>
+            <input id="bg-image" type="text" class="hidden" placeholder="Bild-URL …" />
+            <label id="bg-file-label" class="btn ghost hidden">📁 Lokales Bild<input id="bg-file" type="file" accept="image/*" class="hidden" /></label>
+            <p id="bg-hint" class="bg-hint hidden"></p>
+            <button id="bg-unfiltered-btn" class="btn ghost hidden" type="button" title="Nur auf ausdrücklichen Wunsch">Kamera ungefiltert zeigen</button>
+          </div>
+          <select id="mic-select" class="dev-select" title="Mikrofon auswählen"><option value="">🎤 Standard</option></select>
+          <select id="cam-select" class="dev-select" title="Kamera auswählen"><option value="">🎥 Standard</option></select>
+          <select id="out-select" class="dev-select hidden" title="Ausgabe (Lautsprecher / Kopfhörer)"><option value="">🔊 Standard</option></select>
+          <select id="quality-select" class="dev-select qual-select" title="Übertragungsqualität">
+            <option value="low">▁ Niedrig</option>
+            <option value="mid">▄ Mittel</option>
+            <option value="high">█ Hoch</option>
+          </select>
+          <div id="in-call-controls" class="in-call hidden">
+            <button id="bg-btn" class="btn toggle" type="button" title="Hintergrund wechseln"><span class="btn-label">🎨</span></button>
+            <button id="av-btn" class="btn toggle on" type="button" title="Mikrofon und Kamera zusammen"><span class="btn-label">🎤🎥</span></button>
+            <button id="mic-btn" class="btn toggle on" type="button"><span class="btn-label">🎤 Mikrofon</span></button>
+            <button id="cam-btn" class="btn toggle on" type="button">🎥 Kamera</button>
+            <button id="mirror-btn" class="btn toggle on" type="button" title="Eigenes Kamerabild spiegeln">🪞 Spiegeln</button>
+            <button id="screen-btn" class="btn toggle" type="button">🖥️ Teilen</button>
+            <button id="leave-call-btn" class="btn danger" type="button">📴 Verlassen</button>
+          </div>
+        </div>
+
+      <div class="topbar-right">
+
+        <span id="me-name" class="me-name"></span>
+        <button id="supervisor-btn" class="btn ghost hidden" type="button" title="Verwaltung aller Räume">🛡️ Verwaltung</button>
+        <div id="me-avatar" class="avatar">?</div>
+        <button id="logout-btn" class="btn ghost" type="button">Abmelden</button>
+      </div>
+    </header>
+
+    <div id="info-bar" class="info-bar hidden"></div>
+
+    <nav class="mobile-tabs" id="mobile-tabs">
+      <button type="button" class="mtab" data-panel="chat">Chat</button>
+      <button type="button" class="mtab" data-panel="meeting">Meeting</button>
+      <button type="button" class="mtab" data-panel="rooms">Räume</button>
+    </nav>
+
+    <div class="layout">
+      <!-- Sidebar: Räume -->
+      <aside class="sidebar">
+        <div class="sidebar-head">
+          <h2>Räume</h2>
+          <span id="room-count" class="badge">0</span>
+        </div>
+        <ul id="room-list" class="room-list"></ul>
+        <form id="room-form" class="room-form">
+          <input id="new-room-name" type="text" placeholder="Neuer Raum / Kurs …" required />
+          <button class="btn primary" type="submit">+</button>
+        </form>
+      </aside>
+
+      <div class="resizer rz-left" role="separator" aria-orientation="vertical" title="Breite ziehen — Doppelklick setzt zurück"></div>
+
+      <!-- Chat (per Grid in der rechten Spalte) -->
+      <main class="center">
+        <div class="center-head">
+          <h2 id="room-title">Kein Raum gewählt</h2>
+          <div class="center-head-right">
+            <button id="room-settings-btn" class="btn ghost icon hidden" type="button" title="Raumeinstellungen">⚙️</button>
+            <span id="conn-status" class="conn-status offline">offline</span>
+          </div>
+        </div>
+
+        <div id="chat-offline" class="chat-offline hidden">Keine Chat Verbindung</div>
+
+        <div id="messages" class="messages">
+          <p class="empty-hint">Wähle links einen Raum, um zu chatten.</p>
+        </div>
+
+        <div id="reply-bar" class="reply-bar hidden">
+          <span class="reply-quote"></span>
+          <button id="reply-cancel" class="btn ghost icon" type="button" title="Antwort verwerfen">✕</button>
+        </div>
+
+        <form id="chat-form" class="chat-form">
+          <button id="media-btn" class="btn ghost icon" type="button" title="Datei senden">📎</button>
+          <input id="media-file" type="file" class="hidden" />
+          <button id="emoji-btn" class="btn ghost icon" type="button" title="Emoji">😊</button>
+          <input id="chat-input" type="text" placeholder="Nachricht schreiben … ( **fett**, *kursiv*, `code` )" autocomplete="off" />
+          <button class="btn primary" type="submit">Senden</button>
+        </form>
+        <div id="emoji-picker" class="emoji-picker hidden"></div>
+        <div id="font-pop" class="font-pop hidden" role="dialog" aria-label="Schriftgröße der Oberfläche">
+          <button type="button" data-schritt="-1" title="Kleiner" aria-label="Schrift verkleinern">A−</button>
+          <span id="font-wert" role="status" aria-live="polite">100 %</span>
+          <button type="button" data-schritt="1" title="Größer" aria-label="Schrift vergrößern">A+</button>
+        </div>
+        <div id="react-pop" class="react-pop hidden"></div>
+        <div id="toast" class="toast hidden"></div>
+      </main>
+
+      <div class="resizer rz-right" role="separator" aria-orientation="vertical" title="Breite ziehen — Doppelklick setzt zurück"></div>
+
+      <!-- Meeting (per Grid in der mittleren Spalte) -->
+      <aside class="call-panel">
+        <div class="sidebar-head"><h2 id="call-panel-title">Meeting</h2><span id="call-count" class="badge">0</span></div>
+
+        <!-- Dashboard (Startzustand, mittlere Spalte) -->
+        <div id="dashboard" class="dashboard hidden">
+          <h2 id="dash-titel">Willkommen</h2>
+          <p class="muted" id="dash-info"></p>
+          <div class="dash-knoepfe">
+            <button id="dash-neuer-raum" class="btn primary" type="button">Neuen Raum anlegen</button>
+            <button id="dash-verwaltung" class="btn hidden" type="button">Verwaltung</button>
+          </div>
+          <h3 class="dash-untertitel">Räume</h3>
+          <div id="dash-raeume" class="dash-raeume"></div>
+        </div>
+
+        <div id="share-banner" class="share-banner hidden">
+          <span id="share-banner-text"></span>
+          <button id="share-stop-btn" class="btn danger" type="button">Teilen beenden</button>
+        </div>
+
+        <!-- Bühne: geteilter Bildschirm als eigenes, größenverstellbares Fenster.
+             Die Kamerakacheln stehen als schmale, waagerecht scrollbare Leiste
+             darüber (siehe .call-panel.teilt in style.css). -->
+        <div id="share-stage" class="share-stage hidden">
+          <div class="share-stage-body">
+            <video id="share-stage-video" autoplay playsinline muted></video>
+            <button id="share-max-btn" class="share-max-btn" type="button" title="Maximieren" aria-pressed="false">⛶</button>
+          </div>
+          <!-- Kamera des Teilenden — im Vollbild sichtbar und frei verschiebbar -->
+          <div id="share-pip" class="share-pip hidden" title="Kamera des Teilenden — ziehen zum Verschieben">
+            <video id="share-pip-video" autoplay playsinline muted></video>
+            <span id="share-pip-label" class="tile-label"></span>
+          </div>
+          <div id="share-resize" class="share-resize" title="Größe ziehen (Doppelklick setzt zurück)"></div>
+        </div>
+
+        <div id="video-grid" class="video-grid">
+          <p class="empty-hint">Noch kein Anruf aktiv.</p>
+        </div>
+
+        <div class="participants">
+          <h3>Teilnehmer</h3>
+          <ul id="participant-list" class="participant-list"></ul>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Filter-Labor (temporär): jede Optimierung einzeln/als Gruppe schaltbar -->
+  <div id="lab" class="lab hidden">
+    <div class="lab-head">
+      <strong>Filter-Labor</strong><span class="lab-tag">temporär</span>
+      <button id="lab-close" class="lab-x" type="button" title="Schließen">✕</button>
+    </div>
+    <label class="lab-zeile"><input type="checkbox" data-lab="dupSkip" /> Doppelte Kamerabilder überspringen</label>
+    <label class="lab-zeile"><input type="checkbox" data-lab="maskUpload" /> Maske nur bei Änderung hochladen</label>
+    <label class="lab-zeile"><span>Segmentierung</span>
+      <select data-lab="segRate">
+        <option value="0">Standard (50 ms, ~20×/s)</option>
+        <option value="80">80 ms (~12×/s)</option>
+        <option value="110">110 ms (~9×/s)</option>
+        <option value="160">160 ms (~6×/s)</option>
+      </select>
+    </label>
+    <label class="lab-zeile"><input type="checkbox" data-lab="interp" /> Maske mitführen (experimentell)</label>
+    <label class="lab-zeile"><input type="checkbox" data-lab="blurOnly" /> Nur weichzeichnen (kein Ausschneiden)</label>
+    <label class="lab-zeile"><span>Zeichnen mit</span>
+      <select data-lab="renderer">
+        <option value="auto">automatisch (WebGL wenn möglich)</option>
+        <option value="an">WebGL erzwingen</option>
+        <option value="aus">Canvas 2D erzwingen</option>
+      </select>
+    </label>
+    <div class="lab-knoepfe">
+      <button id="lab-all-on" type="button">Alles an</button>
+      <button id="lab-all-off" type="button">Alles aus (Referenz)</button>
+      <button id="lab-restart" type="button">Pipeline neu starten</button>
+    </div>
+    <div id="lab-metrics" class="lab-metrics">Filter läuft nicht</div>
+  </div>
+
+  <!-- Einstellungs-/Verwaltungsdialog -->
+  <div id="modal" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="modal-title">Einstellungen</h2>
+        <button id="modal-close" class="btn ghost icon" type="button" title="Schließen">&#10005;</button>
+      </div>
+      <div id="modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <script src="/bgwebgl.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

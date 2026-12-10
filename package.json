@@ -1,0 +1,20 @@
+{
+  "name": "teaming",
+  "version": "1.0.0",
+  "description": "Teaming - helles Kurs-Kollaborations-Tool (Chat, Videocall, Bildschirmfreigabe) - MVP",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test",
+    "gate": "node scripts/gate.cjs"
+  },
+  "author": "Frank Scotti",
+  "license": "MIT",
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "cookie-parser": "^1.4.7",
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.2",
+    "ws": "^8.18.0"
+  }
+}
