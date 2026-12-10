@@ -58,9 +58,13 @@ Zwei Wege dorthin:
 
 ```bash
 TEAMING_HTTP=1 node server.js                      # App lokal auf http://localhost:8010
-./tools/cloudflared.exe tunnel --url http://localhost:8010
+cloudflared tunnel --url http://localhost:8010     # cloudflared muss im PATH liegen
 # -> gibt eine https://<zufall>.trycloudflare.com Adresse aus (gültiges Zertifikat)
 ```
+
+> `cloudflared` (Cloudflare, Apache-2.0) ist **nicht** mitgeliefert — bei Cloudflare
+> herunterladen und in den `PATH` legen. Die `start*.cmd`-Skripte finden es im `PATH`
+> oder unter `./tools/cloudflared.exe` / `../tools/cloudflared.exe`, falls vorhanden.
 
 Diese Adresse am Handy öffnen: keine Warnung, keine Installation, Kamera funktioniert.
 Nach außen ist die Adresse **öffentlich erreichbar** (Anmeldung nötig) und der Name ändert
