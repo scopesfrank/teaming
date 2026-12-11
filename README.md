@@ -322,4 +322,4 @@ Focus MVP (version 1.0.0) — functional and covered by tests. Implemented: chat
 
 ## Development & provenance
 
-This project was initially developed in an isolated local environment for security reasons. The public repository starts with a sanitized snapshot; it does not contain the original private commit history. Future development is done incrementally in this repository with public CI, signed commits, and release tags. All secrets and environment-specific data were removed before publication.
+This project was initially developed in an isolated local environment for security reasons. The public repository starts with a sanitized snapshot; it does not contain the original private commit history. Future development is done incrementally in this repository with public CI, and release tags. All secrets and environment-specific data were removed before publication.
