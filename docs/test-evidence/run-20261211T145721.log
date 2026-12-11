@@ -1,0 +1,81 @@
+# test-evidence raw log
+repo: teaming
+run_at: 2026-12-11T14:56:44+0100
+command: node --test
+cwd: <hermes-root>\teaming
+os: Windows-11-10.0.26300-SP0
+python: 3.14.9
+exit_code: 0
+duration_s: 32.9
+status: pass
+------------------------------------------------------------
+✔ Kontrast: Kernflächen erreichen WCAG AA (>= 4,5:1) (4457.9741ms)
+✔ Tastatur: fokussierte Schaltfläche zeigt einen sichtbaren Ring (211.707ms)
+✔ GET / liefert 200 und die App-HTML (315.4503ms)
+✔ Registrierung + Login liefern Token und Cookie, /api/me funktioniert (1588.2625ms)
+✔ Raum + Nachricht anlegen und laden (REST), Standardraum Allgemein vorhanden (473.0229ms)
+✔ WS-Echtzeit-Broadcast: zwei Clients tauschen im selben Raum Nachrichten aus (2528.5269ms)
+✔ Antwort mit Zitat (reply_to) wird gespeichert und ausgeliefert (308.3724ms)
+✔ Emoji-Reaktionen: setzen/entfernen + Broadcast mit Namen (Tooltip) (991.7743ms)
+✔ Reaktionsgrenze: max. 2 verschiedene Emojis je Nutzer und Nachricht (1570.4962ms)
+✔ Anwesenheit: Status wird im Raum verteilt, offline beim Trennen (444.7772ms)
+✔ Geschlossene Räume: nur Mitglieder, Admin/Moderator verwalten, Supervisor räumt auf (1493.0258ms)
+✔ WebRTC-Signaling: Server vermittelt offer zwischen zwei Teilnehmern eines Raums (433.1276ms)
+✔ Beitrittsdialog: Reihenfolge Hintergrund, Qualität, Kamera, Mikrofon, Ausgabe (5475.1227ms)
+✔ Beitrittsdialog: Zeilen haben sichtbaren Abstand, Knöpfe stehen frei (20.8873ms)
+✔ Chat: Antworten und Emoji-Reaktion stehen untereinander (4355.5639ms)
+✔ Chat: große Nachricht darf breiter werden (~88 %) (12.2495ms)
+✔ http(s)-URL wird Link mit target=_blank (4.7803ms)
+✔ www. bekommt https:// im href, Text bleibt wie getippt (0.7817ms)
+✔ Satzzeichen am Ende bleibt außerhalb des Links (0.5329ms)
+✔ URL mit & und Umlauten bleibt intakt und wird escaped (2.7871ms)
+✔ kein Link in Code-Span, Markdown bleibt unberührt (1.1055ms)
+✔ XSS: Markup in URL/Text wird escaped, keine aktiven Attribute (0.7592ms)
+✔ E-Mail und internes Schema werden NICHT verlinkt (1.47ms)
+✔ DOM (headless Chrome): gerenderte Nachricht hat anklickbaren Link (2487.8317ms)
+✔ Vorbereitung: Konto + Raum (1465.4369ms)
+✔ Medien-Upload speichert Datei lokal und liefert die Nachricht mit Medien-Info (291.3226ms)
+✔ Bild wird inline ausgeliefert, nur für Mitglieder (318.7018ms)
+✔ Fremder Typ (HTML) wird NICHT inline ausgeliefert (kein XSS) (983.9747ms)
+✔ Online-Suche findet verbundene Nutzer, nur für Verwalter (1480.5512ms)
+✔ Nutzersuche findet auch OFFLINE registrierte Konten (mit Online-/Mitglieds-Kennzeichen) (806.509ms)
+✔ Eigene Nachricht bearbeiten und löschen (nur der Verfasser) (282.4671ms)
+✔ WS: Bearbeiten und Löschen werden an den Raum gemeldet (265.018ms)
+✔ WS: Mikrofon-Status wird an den Raum weitergegeben (392.7724ms)
+✔ Sicherheits-Header sind gesetzt (Seite und API) (1920.2094ms)
+✔ Unbekannter API-Pfad liefert JSON statt HTML (79.309ms)
+✔ Ungültiges JSON -> 400 ohne Stacktrace (224.745ms)
+✔ Eingabeprüfung: E-Mail-Format und Feldlängen (889.7788ms)
+✔ Login-Bremse: nach 10 Fehlversuchen 429 mit Retry-After (3065.3181ms)
+✔ Token mit dem früheren Standardgeheimnis wird abgewiesen (24.8181ms)
+✔ Supervisor: reservierte Adresse kann sich nicht selbst registrieren (25.2519ms)
+✔ Supervisor: per supervisor.json benanntes Konto gilt als Supervisor (532.8868ms)
+✔ Supervisor-Dateien werden nicht ausgeliefert (73.9357ms)
+✔ WebSocket: fremde Herkunft wird abgewiesen, eigene akzeptiert (344.6606ms)
+✔ TopBar: Bezeichnungen stehen im Tooltip, nicht als Text (2339.0545ms)
+✔ Sammelknopf: rot nur, wenn Mikrofon UND Kamera aus sind, sonst hellorange (8.4372ms)
+✔ Bühne: Kacheln als Leiste oben, kein Kopfband, Maximieren-Knopf auf dem Bild (22.4895ms)
+✔ Doppelklick auf eine Kachel maximiert sie (erneut: zurück) (15.5081ms)
+✔ Vollbild: Kachel des Teilenden sichtbar und frei verschiebbar (58.57ms)
+✔ Gemuteter Teilnehmer: roter Rahmen (.muted) an der Kamerakachel (11.874ms)
+✔ Medien im Chat: Bild sichtbar + Speichern, andere Dateien als Karte (12.604ms)
+✔ Kontextmenü in der Raumleiste: Löschen nur für den Administrator (66.5888ms)
+✔ Raumliste + Dashboard: Zahnrad für Verwalter, Löschen für den Administrator (15.5728ms)
+✔ Hintergrund einfarbig: kleine Option für leichten Verlauf (34.5394ms)
+✔ Schriftgröße für die ganze Oberfläche: „Aa" neben dem Logo, Prozentanzeige, gemerkt (223.2315ms)
+✔ Chat: eigene Nachricht bearbeiten und löschen (58.8373ms)
+✔ PDF-Anhang: Vorschau-Element für die erste Seite, keine bei Bildern (25.5741ms)
+✔ Filter-Labor: Schalter für die einzelnen Optimierungen (9.7195ms)
+✔ Anwesenheit: Sprechen hält den Status auf aktiv (5.2207ms)
+✔ Kopfzeile: Verwaltung ist als Supervisor sichtbar, Bezeichnung im Tooltip (2789.8737ms)
+✔ Dashboard: Verwaltung ist als Supervisor sichtbar (26.4448ms)
+✔ Nachrichtenknöpfe sind gleich groß (27.382ms)
+ℹ tests 61
+ℹ suites 0
+ℹ pass 61
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 29069.5609
+
