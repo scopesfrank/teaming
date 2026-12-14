@@ -1,19 +1,19 @@
-# Test-Evidenz — teaming
+# Test-Evidenz - teaming
 
-> Automatisch erzeugt von `tools/test-evidence/gen_evidence.py` — reproduzierbar, nicht handgepflegt.
+> Automatisch erzeugt vom lokalen Tool `gen_evidence.py` (nicht Teil dieses Repos) - reproduzierbar, nicht handgepflegt.
 
 ## Metadaten
 
-- **Lauf (CET):** 2026-12-11T14:56:44+0100
+- **Lauf (CET):** 2026-12-14T16:05:16+0100
 - **Testbefehl:** `node --test`
-- **Commit:** `6238740b8dbbfd1cb37fbddbcbdabdf814fb6fb4` (master)
-- **Commit-Zeitstempel:** 2026-12-11T14:10:51+01:00
+- **Commit:** `70aa9690cceed6c8d62f45156add68c4ad52ed83` (master)
+- **Commit-Zeitstempel:** 2026-12-12T07:57:27+01:00
 - **Working tree dirty:** nein
 - **Status:** `pass`
 - **Exit-Code:** 0
-- **Dauer:** 32.9 s
-- **Roh-Log:** `run-20261211T145721.log` (5157 bytes)
-- **SHA256 (Log):** `96e63024554f59b542cdfc4354146d8cd15267502255298ce8e30ef8c539d6c3`
+- **Dauer:** 30.8 s
+- **Roh-Log:** `test-evidence/run-20261214T160551.log` (5074 bytes)
+- **SHA256 (Log):** `3bbdb8f502b47883c68c32494a03f8e12efa2b9ee45fb1de0e34d51a72ff8730`
 
 ## Ergebnis
 
@@ -23,7 +23,7 @@
   "pass": 61,
   "fail": 0,
   "skipped": 0,
-  "duration_ms": 29069.5609
+  "duration_ms": 29926.1966
 }
 ```
 
