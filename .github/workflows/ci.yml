@@ -1,4 +1,4 @@
-name: CI
+name: teaming CI
 
 on:
   push:

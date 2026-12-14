@@ -24,4 +24,5 @@ non-browser test files). The DOM/UI tests need a local headless browser and are 
 ## Release gate
 
 `npm run gate` (`scripts/gate.cjs`) performs a static self-check of the repository
-(no secrets, gitignore hygiene, security expectations) and is wired into the release flow.
+(no secrets, gitignore hygiene, security expectations). It is a local/manual step for a
+release and is **not** wired into CI - `ci.yml` runs only `npm ci` plus the server-level test files.

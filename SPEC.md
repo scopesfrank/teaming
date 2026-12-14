@@ -1,23 +1,23 @@
-# Teaming — SPEC (fokussierter MVP)
+# Teaming - SPEC (fokussierter MVP)
 
 Projekt-Root: Repo-Wurzel (dieser Ordner)
-Stand: 13.11.2026 — Frank Scotti. **Fokus-Version. Diese Datei gilt.** (Alte breite Fassung: SPEC-v1-breit.md — ignorieren.)
+Stand: 13.11.2026 - Frank Scotti. **Fokus-Version. Diese Datei gilt.** (Alte breite Fassung: SPEC-v1-breit.md - ignorieren.)
 
 ## Ziel
 Kleines, helles, freundliches Tool für **Kurs-Teilnehmer**, um unabhängig von
-MS Teams in Kontakt zu bleiben. Bewusst minimal — komplexe Funktionen bleiben weg.
+MS Teams in Kontakt zu bleiben. Bewusst minimal - komplexe Funktionen bleiben weg.
 
 ## Die 3 Kern-Funktionen (Priorität)
-1. **Chat** — Gruppenchat pro Kurs-Raum, Echtzeit über WebSocket.
-2. **Videocall** — Kamera/Mikrofon im Raum (WebRTC, Mesh).
-3. **Bildschirmfreigabe** — eigenen Bildschirm (oder Fenster) im Call teilen.
+1. **Chat** - Gruppenchat pro Kurs-Raum, Echtzeit über WebSocket.
+2. **Videocall** - Kamera/Mikrofon im Raum (WebRTC, Mesh).
+3. **Bildschirmfreigabe** - eigenen Bildschirm (oder Fenster) im Call teilen.
 
 ## Stack
 - Node.js + Express + `ws` + `better-sqlite3`, Port **8010**.
 - Auth: einfache lokale Accounts (Name/E-Mail/Passwort), bcrypt + JWT-Cookie. Kein 2FA.
 - Frontend: statisches HTML/CSS/JS, helles Theme, kein Build-Schritt.
 - Video: **WebRTC Mesh** (kleine Gruppen), Signaling über vorhandenen WebSocket-Server,
-  STUN `stun:stun.l.google.com:19302`. (Kein TURN — Hinweis im README: bei restriktiven
+  STUN `stun:stun.l.google.com:19302`. (Kein TURN - Hinweis im README: bei restriktiven
   Netzen/über NAT kann ein eigener TURN nötig sein.)
 
 ## Funktionsumfang (NUR das)
@@ -53,7 +53,7 @@ Hintergrundunschärfe, Live-Untertitel.
 
 ## Entschieden nach dem MVP (Stand 21.11.2026)
 Diese Punkte sind über den ursprünglichen Fokus hinaus beschlossen und gebaut.
-Sie gelten zusätzlich — der MVP-Abschnitt oben bleibt die Basis.
+Sie gelten zusätzlich - der MVP-Abschnitt oben bleibt die Basis.
 
 **Räume & Rollen**
 - Ersteller eines Raums = **Administrator** dieses Raums. Dazu Rollen **Moderator** und **Mitglied**.

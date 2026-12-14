@@ -1,7 +1,7 @@
-# Teaming — SPEC (Phase 1 MVP)
+# Teaming - SPEC (Phase 1 MVP)
 
 Projekt-Root: Repo-Wurzel (dieser Ordner)
-Stand: 13.11.2026 — Frank Scotti.
+Stand: 13.11.2026 - Frank Scotti.
 
 ## Ziel
 Kollaborations-App (Teams-Klon) mit **heller, freundlicher Oberfläche**.
@@ -11,7 +11,7 @@ Diese Phase = MVP. Video/Cloud-Kalender/Cloud-Dateiablage NICHT in dieser Phase.
 - Node.js + Express + `ws` (WebSocket) + `better-sqlite3` (SQLite-Datei `teaming.db`)
 - Auth: lokale Accounts (Name/E-Mail/Passwort), `bcrypt`-Hash, JWT im httpOnly-Cookie. Kein 2FA.
 - Frontend: statisches HTML/CSS/JS (vanilla, kein Build-Schritt), helles freundliches Theme.
-- Port: **8010** (nicht 8001 — das ist callcenter).
+- Port: **8010** (nicht 8001 - das ist callcenter).
 - Start: `npm start` → Server läuft, `GET /` liefert Login/App.
 
 ## Funktionsumfang Phase 1
@@ -30,9 +30,9 @@ Diese Phase = MVP. Video/Cloud-Kalender/Cloud-Dateiablage NICHT in dieser Phase.
 ## Datenmodell (Kern)
 - `users(id, name, email, pw_hash, status_text, created_at)`
 - `teams(id, name, owner_id, created_at)`
-- `team_members(team_id, user_id, role)` — role: owner|member
+- `team_members(team_id, user_id, role)` - role: owner|member
 - `channels(id, team_id, name, created_at)`
-- `messages(id, channel_id, dm_id, user_id, parent_id, body, created_at)` — channel ODER dm
+- `messages(id, channel_id, dm_id, user_id, parent_id, body, created_at)` - channel ODER dm
 - `dms(id, name, is_group, created_at)` + `dm_members(dm_id, user_id)`
 - `reads(message_id, user_id, read_at)`
 - `files(id, channel_id, uploader_id, filename, stored_name, size, mime, created_at)`
