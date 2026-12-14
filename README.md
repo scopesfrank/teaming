@@ -153,7 +153,7 @@ node scripts/make-supervisor.js [email] [password]
   API max. 600/min per client IP, WebSocket max. 200 messages / 10 s per connection.
 - **WebSocket:** only pages of the same origin (protection against foreign pages with login cookie).
 - **Errors:** internal errors are answered as JSON without stack trace; unknown
-  API paths return JSON-404; request bodies are limited (256 kB).
+  API paths return JSON-404; request bodies are limited (JSON: 256 kB; media uploads: 25 MB by default).
 - **Serving:** only `public/`; dotfiles blocked; `supervisor.json`, `.teaming-secret`
   and `certs/` lie outside.
 - **Network:** if access runs exclusively via tunnel/proxy, set `TEAMING_TRUST_PROXY=1`
@@ -162,14 +162,15 @@ node scripts/make-supervisor.js [email] [password]
 ## Data protection
 
 Teaming runs **entirely locally** - no cloud, no external services, no tracking,
-no analytics. The only outbound connections are the ones the browser needs for
-video (STUN `stun.l.google.com`) and the optional MediaPipe segmentation bundle
-(jsDelivr). Personal data (name, email, password hash, chat messages) stays in the
+no analytics. The outbound connections are the ones the browser needs: STUN
+`stun.l.google.com` for video, the PDF.js and optional MediaPipe bundles plus the
+segmentation model (jsDelivr / Google storage), and any image URL a user pastes. Personal data (name, email, password hash, chat messages) stays in the
 local SQLite file `teaming.db`, which is **never** part of the repository or the
 deploy folder.
 
 - **Data minimization:** for an account only name, email and a bcrypt password hash are stored
-  (in addition, chat messages, media metadata and reactions lie in the local DB - see below).
+  (plus the technical fields `id`, `created_at` and `is_supervisor`; in addition, chat messages,
+  media metadata and reactions lie in the local DB - see below).
   No 2FA, no phone number, no address.
 - **Messages:** stored per room in the local database; the DB file is in `.gitignore`
   and is not served (`supervisor.json`, `.teaming-secret`, `certs/` lie outside `public/`).

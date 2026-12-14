@@ -156,7 +156,7 @@ node scripts/make-supervisor.js [email] [passwort]
   API max. 600/min je Client-IP, WebSocket max. 200 Nachrichten / 10 s je Verbindung.
 - **WebSocket:** nur Seiten derselben Herkunft (Schutz vor fremden Seiten mit Anmelde-Cookie).
 - **Fehler:** interne Fehler werden ohne Stacktrace als JSON beantwortet; unbekannte
-  API-Pfade liefern JSON-404; Anfragetexte sind begrenzt (256 kB).
+  API-Pfade liefern JSON-404; Anfragetexte sind begrenzt (JSON: 256 kB; Medien-Uploads: 25 MB Standard).
 - **Auslieferung:** nur `public/`; Punktdateien gesperrt; `supervisor.json`, `.teaming-secret`
   und `certs/` liegen außerhalb.
 - **Netz:** läuft der Zugriff ausschließlich über Tunnel/Proxy, `TEAMING_TRUST_PROXY=1`
@@ -165,14 +165,15 @@ node scripts/make-supervisor.js [email] [passwort]
 ## Datenschutz
 
 Teaming läuft **vollständig lokal** - keine Cloud, keine Fremddienste, kein Tracking,
-keine Analyse. Ausgehende Verbindungen entstehen nur dort, wo der Browser sie für
-Video braucht (STUN `stun.l.google.com`) und für das optionale MediaPipe-Segmentierungs-
-Bundle (jsDelivr). Personenbezogene Daten (Name, E-Mail, Passwort-Hash, Chat-Nachrichten)
+keine Analyse. Ausgehende Verbindungen entstehen nur dort, wo der Browser sie braucht:
+STUN `stun.l.google.com` für Video, die PDF.js- und optionalen MediaPipe-Bundles samt
+Segmentierungs-Modell (jsDelivr / Google Storage) und eine vom Nutzer eingefügte Bild-URL. Personenbezogene Daten (Name, E-Mail, Passwort-Hash, Chat-Nachrichten)
 liegen in der lokalen SQLite-Datei `teaming.db`, die **nie** Teil des Repos oder des
 Deploy-Ordners ist.
 
 - **Datenminimierung:** pro Konto werden nur Name, E-Mail und ein bcrypt-Passwort-Hash gespeichert
-  (dazu Chat-Nachrichten, Medien-Metadaten und Reaktionen in der lokalen DB - siehe unten).
+  (dazu die technischen Felder `id`, `created_at` und `is_supervisor`; außerdem Chat-Nachrichten,
+  Medien-Metadaten und Reaktionen in der lokalen DB - siehe unten).
   Kein 2FA, keine Telefonnummer, keine Adresse.
 - **Nachrichten:** pro Raum in der lokalen Datenbank; die Datei steht in `.gitignore`
   und wird nicht ausgeliefert (`supervisor.json`, `.teaming-secret`, `certs/` liegen
