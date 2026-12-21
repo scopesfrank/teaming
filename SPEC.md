@@ -13,12 +13,11 @@ MS Teams in Kontakt zu bleiben. Bewusst minimal - komplexe Funktionen bleiben we
 3. **Bildschirmfreigabe** - eigenen Bildschirm (oder Fenster) im Call teilen.
 
 ## Stack
-- Node.js + Express + `ws` + `better-sqlite3`, Port **8010**.
+- Node.js + Express + `ws` + `node:sqlite`, Port **8010**.
 - Auth: einfache lokale Accounts (Name/E-Mail/Passwort), bcrypt + JWT-Cookie. Kein 2FA.
 - Frontend: statisches HTML/CSS/JS, helles Theme, kein Build-Schritt.
 - Video: **WebRTC Mesh** (kleine Gruppen), Signaling über vorhandenen WebSocket-Server,
-  STUN `stun:stun.l.google.com:19302`. (Kein TURN - Hinweis im README: bei restriktiven
-  Netzen/über NAT kann ein eigener TURN nötig sein.)
+  STUN `stun:stun.l.google.com:19302`. (TURN optional über public/ice.json; ohne TURN kann es in restriktiven Netzen/über NAT Probleme geben - siehe README.)
 
 ## Funktionsumfang (NUR das)
 - Login/Registrieren, Anzeigename.

@@ -298,7 +298,7 @@ runs locally in the browser; the camera image does not leave the computer additi
 
 WebRTC uses mesh with STUN `stun:stun.l.google.com:19302`. Within a
 network this works directly. With **restrictive corporate networks or strict NAT**
-a **TURN server** is additionally needed (`iceServers` in `public/app.js`) - without TURN
+a **TURN server** is additionally needed (`iceServers` in `public/ice.json`, the app loads `/ice.json`) - without TURN
 no image can arrive for some participants. For course operation in the same
 network/via common connections STUN is sufficient.
 
@@ -318,10 +318,10 @@ Copies only the files needed to operate (incl. `server.js`, `db.js`, `public/`, 
 
 ## Status
 
-Focus MVP (version 1.0.0) - functional and covered by tests. Implemented: chat, video call, screen sharing, rooms/roles/supervisor, virtual background, hardening. Verified via `npm test` (see "Test"). Deliberately not included: threads, cloud connection, calendar, 1:1 DMs, recording, breakout rooms.
+Focus MVP (version 0.1.0) - functional and covered by tests. Implemented: chat, video call, screen sharing, rooms/roles/supervisor, virtual background, hardening. Verified via `npm test` (see "Test"). Deliberately not included: threads, cloud connection, calendar, 1:1 DMs, recording, breakout rooms.
 
 ##
 
 ## Development & provenance
 
-This project was initially developed in an isolated local environment for security reasons. The public repository starts with a sanitized snapshot; it does not contain the original private commit history. Future development is done incrementally in this repository with public CI, and release tags. All secrets and environment-specific data were removed before publication.
+This project was initially developed in an isolated local environment for security reasons. The public repository starts with a sanitized snapshot; it does not contain the original private commit history. Future development is done incrementally in this repository with public CI and release tags at milestones. All secrets and environment-specific data were removed before publication.

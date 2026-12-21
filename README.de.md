@@ -304,7 +304,7 @@ Browser; das Kamerabild verlässt den Rechner nicht zusätzlich. Während einer
 
 WebRTC nutzt Mesh mit STUN `stun:stun.l.google.com:19302`. Innerhalb eines
 Netzwerks funktioniert das direkt. Bei **restriktiven Firmennetzen oder striktem NAT**
-ist zusätzlich ein **TURN-Server** nötig (`iceServers` in `public/app.js`) - ohne TURN
+ist zusätzlich ein **TURN-Server** nötig (`iceServers` in `public/ice.json`, die App lädt `/ice.json`) - ohne TURN
 kann bei manchen Teilnehmern kein Bild ankommen. Für den Kursbetrieb im selben
 Netz/über gängige Anschlüsse reicht STUN.
 
@@ -324,10 +324,10 @@ Kopiert nur die zum Betreiben nötigen Dateien (u. a. `server.js`, `db.js`, `pub
 
 ## Status
 
-Fokus-MVP (Version 1.0.0) - funktionsfähig und durch Tests abgedeckt. Umgesetzt: Chat, Videocall, Bildschirmfreigabe, Räume/Rollen/Supervisor, virtueller Hintergrund, Härtung. Geprüft über `npm test` (siehe „Test"). Bewusst nicht enthalten: Threads, Cloud-Anbindung, Kalender, 1:1-DMs, Aufzeichnung, Breakout Rooms.
+Fokus-MVP (Version 0.1.0) - funktionsfähig und durch Tests abgedeckt. Umgesetzt: Chat, Videocall, Bildschirmfreigabe, Räume/Rollen/Supervisor, virtueller Hintergrund, Härtung. Geprüft über `npm test` (siehe „Test"). Bewusst nicht enthalten: Threads, Cloud-Anbindung, Kalender, 1:1-DMs, Aufzeichnung, Breakout Rooms.
 
 ##
 
 ## Entwicklung & Provenienz
 
-Dieses Projekt wurde aus Sicherheitsgründen zunächst in einer isolierten lokalen Umgebung entwickelt. Das öffentliche Repository startet mit einem bereinigten Snapshot; es enthält nicht die ursprüngliche private Commit-Historie. Die Weiterentwicklung erfolgt inkrementell in diesem Repository - mit öffentlicher CI, und Release-Tags. Alle Secrets und umgebungsspezifischen Daten wurden vor der Veröffentlichung entfernt.
+Dieses Projekt wurde aus Sicherheitsgründen zunächst in einer isolierten lokalen Umgebung entwickelt. Das öffentliche Repository startet mit einem bereinigten Snapshot; es enthält nicht die ursprüngliche private Commit-Historie. Die Weiterentwicklung erfolgt inkrementell in diesem Repository - mit öffentlicher CI und Release-Tags zu Meilensteinen. Alle Secrets und umgebungsspezifischen Daten wurden vor der Veröffentlichung entfernt.

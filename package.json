@@ -1,6 +1,6 @@
 {
   "name": "teaming",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "description": "Teaming - helles Kurs-Kollaborations-Tool (Chat, Videocall, Bildschirmfreigabe) - MVP",
   "main": "server.js",
   "scripts": {
