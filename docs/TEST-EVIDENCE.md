@@ -4,16 +4,16 @@
 
 ## Metadaten
 
-- **Lauf (CET):** 2026-12-14T17:19:21+0100
+- **Lauf (CET):** 2026-12-21T21:27:44+0100
 - **Testbefehl:** `node --test`
-- **Commit:** `f2a4e5456cc9ebbb2485952d0c74878334a8174a` (master)
-- **Commit-Zeitstempel:** 2026-12-14T17:14:14+01:00
+- **Commit:** `ebd4f5fda195d02c51de6afb484a9734eb4455e9` (master)
+- **Commit-Zeitstempel:** 2026-12-21T21:26:41+01:00
 - **Working tree dirty:** nein
 - **Status:** `pass`
 - **Exit-Code:** 0
-- **Dauer:** 31.6 s
-- **Roh-Log:** `test-evidence/run-20261214T171957.log` (5077 bytes)
-- **SHA256 (Log):** `82510814e8d2fa47d1eb14d162d90390881903e71fdc87ee842d98c168d34047`
+- **Dauer:** 35.7 s
+- **Roh-Log:** `test-evidence/run-20261221T212824.log` (5083 bytes)
+- **SHA256 (Log):** `1175d8282a1d79654967e938c3da99810fb7a975fc643c449e8b4601bc915d1e`
 
 ## Ergebnis
 
@@ -23,7 +23,7 @@
   "pass": 61,
   "fail": 0,
   "skipped": 0,
-  "duration_ms": 31070.8302
+  "duration_ms": 30129.2288
 }
 ```
 
