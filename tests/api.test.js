@@ -476,3 +476,26 @@ test('WebRTC-Signaling: Server vermittelt offer zwischen zwei Teilnehmern eines 
 
   wsA.close(); wsB.close();
 });
+
+test('Nachrichtenhistorie: 250 Nachrichten -> die neuesten 200 aufsteigend', async () => {
+  const user = await register('Historie', 'historie');
+  const auth = { Authorization: 'Bearer ' + user.token };
+  const roomId = (await (await post('/api/rooms', { name: 'Historie-Raum' }, auth)).json()).room.id;
+
+  const ids = [];
+  for (let i = 1; i <= 250; i++) {
+    const res = await post('/api/rooms/' + roomId + '/messages', { body: 'Nachricht ' + i }, auth);
+    assert.strictEqual(res.status, 201, 'Anlegen von Nachricht ' + i + ' fehlgeschlagen');
+    ids.push((await res.json()).message.id);
+  }
+
+  const list = (await (await fetch(base + '/api/rooms/' + roomId + '/messages', { headers: auth })).json()).messages;
+  assert.strictEqual(list.length, 200, 'es muessen genau 200 Nachrichten geliefert werden');
+  assert.strictEqual(list[0].id, ids[50], 'erste gelieferte Nachricht ist die 51.');
+  assert.strictEqual(list[199].id, ids[249], 'letzte gelieferte Nachricht ist die 250.');
+  assert.strictEqual(list[0].body, 'Nachricht 51');
+  assert.strictEqual(list[199].body, 'Nachricht 250');
+  for (let i = 1; i < list.length; i++) {
+    assert.ok(list[i].id > list[i - 1].id, 'Nachrichten sind aufsteigend sortiert');
+  }
+});

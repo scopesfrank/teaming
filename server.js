@@ -493,10 +493,13 @@ function createServer(opts = {}) {
     if (!room) return res.status(404).json({ error: 'Raum nicht gefunden' });
     if (!canAccess(room, Number(req.user.id))) return res.status(403).json({ error: 'Geschlossener Raum — kein Mitglied' });
     const rows = db.prepare(`
-      ${MSG_SELECT}
-      WHERE m.room_id = ?
-      ORDER BY m.id ASC
-      LIMIT 200
+      SELECT * FROM (
+        ${MSG_SELECT}
+        WHERE m.room_id = ?
+        ORDER BY m.created_at DESC, m.id DESC
+        LIMIT 200
+      )
+      ORDER BY created_at ASC, id ASC
     `).all(roomId);
     res.json({ messages: rows.map(withReactions) });
   });
