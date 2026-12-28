@@ -204,6 +204,48 @@ test('Antwort mit Zitat (reply_to) wird gespeichert und ausgeliefert', async () 
   assert.strictEqual(last.reply_body, 'Ursprüngliche Frage?');
 });
 
+test('REST reply_to aus fremdem geschlossenem Raum wird verworfen (kein Raum-Leck)', async () => {
+  const owner = await register('FremdOwner', 'fremdowner');
+  const authOwner = { Authorization: 'Bearer ' + owner.token };
+  const roomB = (await (await post('/api/rooms', { name: 'Geschlossen B' }, authOwner)).json()).room.id;
+  const secret = (await (await post('/api/rooms/' + roomB + '/messages', { body: 'Geheimer Inhalt B' }, authOwner)).json()).message;
+
+  const user = await register('FremdUser', 'fremduser');
+  const authUser = { Authorization: 'Bearer ' + user.token };
+  const roomA = (await (await post('/api/rooms', { name: 'Offen A' }, authUser)).json()).room.id;
+
+  const res = await post('/api/rooms/' + roomA + '/messages', { body: 'Zitat versuch', reply_to: secret.id }, authUser);
+  assert.ok(res.status === 201 || res.status === 400, 'unerwarteter Status ' + res.status);
+  if (res.status === 201) {
+    const m = (await res.json()).message;
+    assert.strictEqual(m.reply_to, null, 'reply_to aus fremdem Raum muss verworfen werden');
+    assert.ok(!m.reply_body, 'reply_body darf keinen fremden Inhalt zeigen');
+    assert.ok(!m.reply_user, 'reply_user darf keinen fremden Verfasser zeigen');
+  }
+
+  const list = (await (await fetch(base + '/api/rooms/' + roomA + '/messages', { headers: authUser })).json()).messages;
+  const json = JSON.stringify(list);
+  assert.ok(!json.includes('Geheimer Inhalt B'), 'fremder Nachrichtentext leckt in Liste');
+  assert.ok(!json.includes('FremdOwner'), 'fremder Verfassername leckt in Liste');
+  for (const m of list) {
+    if (m.reply_to == null) assert.ok(!m.reply_body, 'ohne reply_to kein reply_body');
+  }
+});
+
+test('REST Textgrenze: 5000 Zeichen werden auf 4000 gekuerzt', async () => {
+  const user = await register('LangText', 'langtext');
+  const auth = { Authorization: 'Bearer ' + user.token };
+  const roomId = (await (await post('/api/rooms', { name: 'Limit-Raum' }, auth)).json()).room.id;
+
+  const res = await post('/api/rooms/' + roomId + '/messages', { body: 'x'.repeat(5000) }, auth);
+  assert.strictEqual(res.status, 201);
+  const m = (await res.json()).message;
+  assert.strictEqual(m.body.length, 4000, 'Antwort muss auf 4000 Zeichen begrenzt sein');
+
+  const list = (await (await fetch(base + '/api/rooms/' + roomId + '/messages', { headers: auth })).json()).messages;
+  assert.strictEqual(list[list.length - 1].body.length, 4000, 'gespeicherter Text muss 4000 Zeichen haben');
+});
+
 test('Emoji-Reaktionen: setzen/entfernen + Broadcast mit Namen (Tooltip)', async () => {
   const uA = await register('Dora', 'reactiona');
   const uB = await register('Emil', 'reactionb');

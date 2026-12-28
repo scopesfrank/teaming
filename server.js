@@ -114,7 +114,7 @@ function createServer(opts = {}) {
            md.name AS media_name, md.mime AS media_mime, md.size AS media_size
     FROM messages m
     JOIN users u ON u.id = m.user_id
-    LEFT JOIN messages p ON p.id = m.reply_to
+    LEFT JOIN messages p ON p.id = m.reply_to AND p.room_id = m.room_id
     LEFT JOIN users pu ON pu.id = p.user_id
     LEFT JOIN media md ON md.id = m.media_id`;
 
@@ -509,7 +509,13 @@ function createServer(opts = {}) {
       const room = getRoom(roomId);
       if (!room) return res.status(404).json({ error: 'Raum nicht gefunden' });
       if (!canAccess(room, Number(req.user.id))) return res.status(403).json({ error: 'Geschlossener Raum — kein Mitglied' });
-      const msg = saveMessage(roomId, Number(req.user.id), String(body), Number(reply_to) || null);
+      /* Zitat nur aus demselben Raum zulassen (spiegelt den WS-Pfad). */
+      let replyTo = Number(reply_to) || null;
+      if (replyTo) {
+        const parent = db.prepare('SELECT id, room_id FROM messages WHERE id = ?').get(replyTo);
+        if (!parent || Number(parent.room_id) !== roomId) replyTo = null;
+      }
+      const msg = saveMessage(roomId, Number(req.user.id), String(body).slice(0, 4000), replyTo);
       broadcastChat(roomId, msg);
       res.status(201).json({ message: msg });
     });
