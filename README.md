@@ -277,9 +277,15 @@ In all other browsers (Firefox, Safari, phones) this interface does not exist; t
 cd ./teaming
 npm test
 ```
-Checks: `GET /` = 200, registration/login, room+message (REST), reply with quote
-(reply_to), emoji reactions (set/remove, broadcast with names),
-real-time chat broadcast (2 clients), WebRTC signaling relay (offer/answer/ICE).
+Checks: all 11 files in `tests/` (`node --test`, currently 80 tests): server-level
+(`api.test.js`, `security.test.js`, `medien.test.js`, `ratelimit.test.js`,
+`cleanup.test.js` - `GET /` = 200, registration/login, room+message (REST), reply with
+quote (reply_to), emoji reactions, real-time chat broadcast, WebRTC signaling relay,
+security headers, rate limiting, media delivery, room cleanup) and DOM/UI
+(`a11y.test.js`, `beitritt-dialog.test.js`, `chat-layout.test.js`, `links.test.js`,
+`ui-neu.test.js`, `ui-supervisor.test.js`) via headless Chrome. CI runs the full suite;
+the UI tests need Chrome (`/usr/bin/google-chrome` on the runner, otherwise
+`CHROME_PATH`) and skip automatically when no Chrome is available.
 
 ## Tech
 

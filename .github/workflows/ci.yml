@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   test:
-    name: Server tests (API / WebSocket / security)
+    name: Full test suite (server + UI)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -19,7 +19,26 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
-      - name: Run server-level tests
-        run: node --test tests/api.test.js tests/security.test.js tests/medien.test.js
-      # DOM/UI tests (tests/ui-*.test.js, a11y, beitritt-dialog, chat-layout, links) need a
-      # local headless Chrome; run them locally via `npm test`. See docs/TESTING.md.
+      - name: Audit dependencies (high and above)
+        run: npm audit --audit-level=high
+      - name: Verify Chrome is available for the UI tests
+        run: |
+          if [ -x /usr/bin/google-chrome ]; then
+            /usr/bin/google-chrome --version
+          else
+            echo 'google-chrome missing: UI tests would be skipped silently' >&2
+            exit 1
+          fi
+      - name: Run all tests
+        run: node --test
+
+  secret-scan:
+    name: Secret scan (gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@dcedce43c6f43de0b836d1fe38946645c9c638dc # v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

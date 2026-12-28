@@ -283,9 +283,15 @@ zählt weiterhin nur die Eingabe **im Browserfenster**.
 cd ./teaming
 npm test
 ```
-Prüft: `GET /` = 200, Registrierung/Login, Raum+Nachricht (REST), Antwort mit Zitat
-(reply_to), Emoji-Reaktionen (setzen/entfernen, Broadcast mit Namen),
-Echtzeit-Chat-Broadcast (2 Clients), WebRTC-Signaling-Relay (offer/answer/ICE).
+Prüft: alle 11 Dateien in `tests/` (`node --test`, derzeit 80 Tests): Server-Ebene
+(`api.test.js`, `security.test.js`, `medien.test.js`, `ratelimit.test.js`,
+`cleanup.test.js` - `GET /` = 200, Registrierung/Login, Raum+Nachricht (REST), Antwort mit
+Zitat (reply_to), Emoji-Reaktionen, Echtzeit-Chat-Broadcast, WebRTC-Signaling-Relay,
+Security-Header, Rate-Limits, Medien-Auslieferung, Raum-Aufräumskript) und DOM/UI
+(`a11y.test.js`, `beitritt-dialog.test.js`, `chat-layout.test.js`, `links.test.js`,
+`ui-neu.test.js`, `ui-supervisor.test.js`) über headless Chrome. Die CI führt die
+komplette Suite aus; die UI-Tests brauchen Chrome (`/usr/bin/google-chrome` auf dem
+Runner, sonst `CHROME_PATH`) und werden ohne Chrome automatisch übersprungen.
 
 ## Technik
 

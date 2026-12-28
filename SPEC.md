@@ -29,14 +29,18 @@ MS Teams in Kontakt zu bleiben. Bewusst minimal - komplexe Funktionen bleiben we
 - Teilnehmerliste im Raum.
 
 ## Bewusst WEGGELASSEN (nicht bauen)
-Threads/Antworten, Datei-Upload, OneDrive/SharePoint, Google-Kalender, GIFs extern,
-1:1-DMs, Team-Rollenverwaltung, Lesebestätigungen, Breakout Rooms, Aufzeichnung,
-Hintergrundunschärfe, Live-Untertitel.
+OneDrive/SharePoint, Google-Kalender, GIFs extern, 1:1-DMs, Lesebestätigungen,
+Breakout Rooms, Aufzeichnung, Live-Untertitel.
+(Antworten/Threads mit `reply_to`, Datei-Upload/Medien, Team-Rollenverwaltung und
+Hintergrundunschärfe sind inzwischen umgesetzt - siehe „Entschieden nach dem MVP".)
 
-## Datenmodell (minimal)
-- `users(id, name, email, pw_hash)`
+## Datenmodell (Stand der DB, `db.js`)
+- `users(id, name, email, pw_hash, created_at, is_supervisor)`
 - `rooms(id, name, owner_id, created_at)`
-- `messages(id, room_id, user_id, body, created_at)`
+- `messages(id, room_id, user_id, body, created_at, reply_to, media_id, edited_at)`
+- `media(id, room_id, user_id, name, mime, size, file, created_at)` - Dateien liegen in `media/`, nicht als BLOB in der DB
+- `reactions(message_id, user_id, emoji, created_at)`
+- `room_members(room_id, user_id, role, created_at)`
 
 ## Akzeptanzkriterien (real verifizieren)
 - `npm start` → `GET /` = 200.

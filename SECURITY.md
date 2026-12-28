@@ -29,6 +29,8 @@ the WebSocket signalling/relay and the static client in `public/`.
 - Chat is **not** end-to-end encrypted - the server stores message history and can read it by design.
 - The video call is a WebRTC **mesh**: it scales to small groups, not large meetings.
 - Media files are stored unencrypted on the server's disk under `media/`.
+- **JWTs are not individually revocable:** logout (`POST /api/logout`) only clears the cookie; a copied token stays valid until it expires.
+- **Rate limits are in-memory, per process** (`ratelimit.js`): a server restart resets the counters, and several server instances do not share them.
 
 ## Supported versions
 
