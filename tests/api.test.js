@@ -499,3 +499,20 @@ test('Nachrichtenhistorie: 250 Nachrichten -> die neuesten 200 aufsteigend', asy
     assert.ok(list[i].id > list[i - 1].id, 'Nachrichten sind aufsteigend sortiert');
   }
 });
+
+test('Mitglieds-Endpunkte lehnen ererbte Objektnamen als Rolle ab', async () => {
+  const admin = await register('RollenAdmin', 'rollena');
+  const gast = await register('RollenGast', 'rollenb');
+  const auth = { Authorization: 'Bearer ' + admin.token };
+  const roomId = (await (await post('/api/rooms', { name: 'Rollen-Raum' }, auth)).json()).room.id;
+
+  for (const bad of ['constructor', 'toString', '__proto__']) {
+    const added = await post('/api/rooms/' + roomId + '/members', { email: gast.email, role: bad }, auth);
+    assert.strictEqual(added.status, 400, 'POST muss ' + bad + ' ablehnen');
+
+    const patched = await fetch(base + '/api/rooms/' + roomId + '/members/' + gast.id, {
+      method: 'PATCH', headers: { ...auth, 'Content-Type': 'application/json' }, body: JSON.stringify({ role: bad }),
+    });
+    assert.strictEqual(patched.status, 400, 'PATCH muss ' + bad + ' ablehnen');
+  }
+});

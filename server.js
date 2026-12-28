@@ -145,6 +145,8 @@ function createServer(opts = {}) {
 
   // ---- Rollen & Zugriff ---------------------------------------------------
   const ROLE_RANK = { member: 1, moderator: 2, admin: 3 };
+  /* Nur eigene Schlüssel akzeptieren: ROLE_RANK['constructor'] ist sonst truthy. */
+  function isRole(r) { return typeof r === 'string' && Object.hasOwn(ROLE_RANK, r); }
   function getRoom(id) {
     return db.prepare('SELECT id, name, owner_id, created_at FROM rooms WHERE id = ?').get(Number(id));
   }
@@ -432,7 +434,9 @@ function createServer(opts = {}) {
     const uid = Number(req.user.id);
     if (!canManage(room, uid)) return res.status(403).json({ error: 'Keine Berechtigung' });
     const email = String((req.body || {}).email || '').trim().toLowerCase();
-    const role = ROLE_RANK[(req.body || {}).role] ? (req.body || {}).role : 'member';
+    const rawRole = (req.body || {}).role;
+    const role = rawRole === undefined ? 'member' : rawRole;
+    if (!isRole(role)) return res.status(400).json({ error: 'Ungültige Rolle' });
     const target = db.prepare('SELECT id, name, email FROM users WHERE email = ?').get(email);
     if (!target) return res.status(404).json({ error: 'Kein Nutzer mit dieser E-Mail' });
     if (role === 'admin' && !canAdmin(room, uid)) return res.status(403).json({ error: 'Administratorrolle nur durch Administrator' });
@@ -447,7 +451,7 @@ function createServer(opts = {}) {
     const uid = Number(req.user.id);
     const targetId = Number(req.params.userId);
     const role = (req.body || {}).role;
-    if (!ROLE_RANK[role]) return res.status(400).json({ error: 'Ungültige Rolle' });
+    if (!isRole(role)) return res.status(400).json({ error: 'Ungültige Rolle' });
     if (!canAdmin(room, uid) && !(canManage(room, uid) && role !== 'admin')) {
       return res.status(403).json({ error: 'Keine Berechtigung' });
     }
