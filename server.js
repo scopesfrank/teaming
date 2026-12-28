@@ -455,6 +455,9 @@ function createServer(opts = {}) {
     if (!canAdmin(room, uid) && !(canManage(room, uid) && role !== 'admin')) {
       return res.status(403).json({ error: 'Keine Berechtigung' });
     }
+    if (memberRole(room.id, targetId) === 'admin' && !canAdmin(room, uid)) {
+      return res.status(403).json({ error: 'Administratoren nur durch Administrator aenderbar' });
+    }
     if (targetId === Number(room.owner_id) && role !== 'admin') {
       return res.status(400).json({ error: 'Der Ersteller bleibt Administrator' });
     }

@@ -516,3 +516,29 @@ test('Mitglieds-Endpunkte lehnen ererbte Objektnamen als Rolle ab', async () => 
     assert.strictEqual(patched.status, 400, 'PATCH muss ' + bad + ' ablehnen');
   }
 });
+
+test('Moderator darf Administratoren nicht herabstufen, Admin schon', async () => {
+  const admin = await register('DemoteAdmin', 'demotea');
+  const mod = await register('DemoteMod', 'demoteb');
+  const ziel = await register('DemoteZiel', 'demotec');
+  const authA = { Authorization: 'Bearer ' + admin.token };
+  const authM = { Authorization: 'Bearer ' + mod.token };
+  const roomId = (await (await post('/api/rooms', { name: 'Demote-Raum' }, authA)).json()).room.id;
+
+  /* Moderator aufnehmen, Admin ernennt zweiten Admin */
+  await addMember(roomId, admin.token, mod.email, 'moderator');
+  const patchRole = (token, userId, role) => fetch(base + '/api/rooms/' + roomId + '/members/' + userId, {
+    method: 'PATCH',
+    headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ role }),
+  });
+  assert.strictEqual((await patchRole(admin.token, ziel.id, 'admin')).status, 200, 'Admin ernennt zweiten Admin');
+
+  /* Moderator: Herabstufung eines Admins ist verboten */
+  assert.strictEqual((await patchRole(mod.token, ziel.id, 'member')).status, 403, 'Moderator darf Admin nicht zum Mitglied machen');
+  assert.strictEqual((await patchRole(mod.token, ziel.id, 'moderator')).status, 403, 'Moderator darf Admin nicht zum Moderator machen');
+
+  /* Admin: darf weiterhin Moderator und Mitglied setzen */
+  assert.strictEqual((await patchRole(admin.token, ziel.id, 'moderator')).status, 200, 'Admin darf Admin zum Moderator machen');
+  assert.strictEqual((await patchRole(admin.token, ziel.id, 'member')).status, 200, 'Admin darf Admin zum Mitglied machen');
+});
