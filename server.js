@@ -832,7 +832,7 @@ function createServer(opts = {}) {
       try { msg = JSON.parse(raw.toString()); } catch { return; }
       const roomId = Number(msg.room_id);
       /* Zugriffsschutz: geschlossene Räume nur für Mitglieder */
-      if (['enter', 'chat', 'react', 'presence', 'call-join', 'signal', 'sharing'].includes(msg.type)) {
+      if (['enter', 'chat', 'react', 'presence', 'call-join', 'signal', 'sharing', 'mic-state', 'video-state', 'leave'].includes(msg.type)) {
         const room = getRoom(roomId);
         if (!room) { sendTo(ws, { type: 'error', error: 'Raum nicht gefunden' }); return; }
         if (!canAccess(room, ws.teamingUser.id)) { sendTo(ws, { type: 'error', error: 'Geschlossener Raum — kein Mitglied.' }); return; }

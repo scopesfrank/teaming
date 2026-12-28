@@ -186,3 +186,53 @@ test('WebSocket: fremde Herkunft wird abgewiesen, eigene akzeptiert', async () =
   });
   assert.strictEqual(hello.user.name, 'Sock');
 });
+
+test('WebSocket: mic-state, video-state und leave brauchen Raumzugriff', async () => {
+  const regChef = await post('/api/register', { name: 'Raumchef', email: em('chef'), password: PASSWORD });
+  const regFremd = await post('/api/register', { name: 'Fremd', email: em('fremd'), password: PASSWORD });
+  assert.strictEqual(regChef.status, 201);
+  assert.strictEqual(regFremd.status, 201);
+  const chef = await regChef.json();
+  const fremd = await regFremd.json();
+
+  const angelegt = await post('/api/rooms', { name: 'Geschlossen' }, { Authorization: 'Bearer ' + chef.token });
+  assert.strictEqual(angelegt.status, 201);
+  const roomId = (await angelegt.json()).room.id;
+
+  const oeffne = (token) => new Promise((res, rej) => {
+    const ws = new WebSocket(base.replace('http', 'ws') + '/ws?token=' + encodeURIComponent(token), { headers: { origin: base } });
+    offene.push(ws);
+    ws.on('message', (d) => { const m = JSON.parse(d.toString()); if (m.type === 'hello') res(ws); });
+    ws.on('error', rej);
+    setTimeout(() => rej(new Error('hello blieb aus')), 5000);
+  });
+  const warte = async (bedingung, ms = 3000) => {
+    const ende = Date.now() + ms;
+    while (Date.now() < ende) {
+      if (bedingung()) return;
+      await new Promise((r) => setTimeout(r, 20));
+    }
+    throw new Error('Bedingung nicht erfüllt');
+  };
+
+  const wsChef = await oeffne(chef.token);
+  const wsFremd = await oeffne(fremd.token);
+  const beimChef = [];
+  const beimFremd = [];
+  wsChef.on('message', (d) => beimChef.push(JSON.parse(d.toString())));
+  wsFremd.on('message', (d) => beimFremd.push(JSON.parse(d.toString())));
+
+  wsChef.send(JSON.stringify({ type: 'enter', room_id: roomId }));
+  await warte(() => beimChef.some((m) => m.type === 'presence-list' && m.room_id === roomId));
+
+  wsFremd.send(JSON.stringify({ type: 'mic-state', room_id: roomId, on: true }));
+  wsFremd.send(JSON.stringify({ type: 'video-state', room_id: roomId, on: false }));
+  wsFremd.send(JSON.stringify({ type: 'leave', room_id: roomId }));
+
+  await warte(() => beimFremd.filter((m) => m.type === 'error').length >= 3);
+  await new Promise((r) => setTimeout(r, 200));
+
+  assert.strictEqual(beimFremd.filter((m) => m.type === 'error').length, 3, 'jede Nachricht muss einen Fehler ergeben');
+  assert.deepStrictEqual(beimFremd.filter((m) => m.type !== 'error' && m.type !== 'hello'), [], 'Nicht-Mitglied bekommt keine Raum-Nachrichten');
+  assert.deepStrictEqual(beimChef.filter((m) => m.type === 'mic-state' || m.type === 'video-state'), [], 'kein Broadcast an Mitglieder');
+});
