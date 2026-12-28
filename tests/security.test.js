@@ -46,6 +46,7 @@ before(async () => {
     dbPath: path.join(TMP, 'sec.db'),
     jwtSecret: 'test-secret-sec',
     supervisorDatei: SUPER_DATEI,
+    limits: { register: 100 },   /* Login-Bremse bleibt bei 10, Registrierungen nur für diesen Testlauf erhöht */
   });
   const addr = await srv.start(0);
   base = 'http://localhost:' + addr.port;
@@ -235,4 +236,75 @@ test('WebSocket: mic-state, video-state und leave brauchen Raumzugriff', async (
   assert.strictEqual(beimFremd.filter((m) => m.type === 'error').length, 3, 'jede Nachricht muss einen Fehler ergeben');
   assert.deepStrictEqual(beimFremd.filter((m) => m.type !== 'error' && m.type !== 'hello'), [], 'Nicht-Mitglied bekommt keine Raum-Nachrichten');
   assert.deepStrictEqual(beimChef.filter((m) => m.type === 'mic-state' || m.type === 'video-state'), [], 'kein Broadcast an Mitglieder');
+});
+
+test('Bildschirmfreigabe endet mit Verbindungsabbruch oder leave des Teilenden', async () => {
+  const regTeiler = await post('/api/register', { name: 'Teiler', email: em('teiler'), password: PASSWORD });
+  const regGast = await post('/api/register', { name: 'Gast', email: em('gast'), password: PASSWORD });
+  assert.strictEqual(regTeiler.status, 201);
+  assert.strictEqual(regGast.status, 201);
+  const teiler = await regTeiler.json();
+  const gast = await regGast.json();
+
+  const angelegt = await post('/api/rooms', { name: 'Bildschirm' }, { Authorization: 'Bearer ' + teiler.token });
+  assert.strictEqual(angelegt.status, 201);
+  const roomId = (await angelegt.json()).room.id;
+  const mitglied = await post('/api/rooms/' + roomId + '/members', { email: em('gast') }, { Authorization: 'Bearer ' + teiler.token });
+  assert.strictEqual(mitglied.status, 201);
+
+  const oeffne = (token) => new Promise((res, rej) => {
+    const ws = new WebSocket(base.replace('http', 'ws') + '/ws?token=' + encodeURIComponent(token), { headers: { origin: base } });
+    offene.push(ws);
+    ws.on('message', (d) => { const m = JSON.parse(d.toString()); if (m.type === 'hello') res(ws); });
+    ws.on('error', rej);
+    setTimeout(() => rej(new Error('hello blieb aus')), 5000);
+  });
+  const warte = async (bedingung, ms = 3000) => {
+    const ende = Date.now() + ms;
+    while (Date.now() < ende) {
+      if (bedingung()) return;
+      await new Promise((r) => setTimeout(r, 20));
+    }
+    throw new Error('Bedingung nicht erfüllt');
+  };
+  const sammle = (ws) => { const liste = []; ws.on('message', (d) => liste.push(JSON.parse(d.toString()))); return liste; };
+  const eintritt = async (ws, liste) => {
+    ws.send(JSON.stringify({ type: 'enter', room_id: roomId }));
+    await warte(() => liste.some((m) => m.type === 'presence-list' && m.room_id === roomId));
+  };
+
+  /* Fall 1: Verbindung des Teilenden bricht ab, ohne dass er sich abmeldet. */
+  const wsTeiler = await oeffne(teiler.token);
+  const beimTeiler = sammle(wsTeiler);
+  await eintritt(wsTeiler, beimTeiler);
+
+  const wsZuschauer = await oeffne(gast.token);
+  const beimZuschauer = sammle(wsZuschauer);
+  await eintritt(wsZuschauer, beimZuschauer);
+
+  wsTeiler.send(JSON.stringify({ type: 'sharing', room_id: roomId, sharing: true, stream_id: 'strom-1' }));
+  await warte(() => beimZuschauer.some((m) => m.type === 'sharing' && m.sharing === true));
+  wsTeiler.close();
+  await warte(() => beimZuschauer.some((m) => m.type === 'sharing' && m.sharing === false));
+
+  const wsNeu = await oeffne(gast.token);
+  const beimNeu = sammle(wsNeu);
+  await eintritt(wsNeu, beimNeu);
+  await new Promise((r) => setTimeout(r, 200));
+  assert.deepStrictEqual(beimNeu.filter((m) => m.type === 'sharing' && m.sharing === true), [], 'Neuankömmling darf keine beendete Freigabe gemeldet bekommen');
+
+  /* Fall 2: Teilender verlässt den Raum per leave. */
+  const wsTeiler2 = await oeffne(teiler.token);
+  const beimTeiler2 = sammle(wsTeiler2);
+  await eintritt(wsTeiler2, beimTeiler2);
+  wsTeiler2.send(JSON.stringify({ type: 'sharing', room_id: roomId, sharing: true, stream_id: 'strom-2' }));
+  await warte(() => beimZuschauer.filter((m) => m.type === 'sharing' && m.sharing === true).length >= 2);
+  wsTeiler2.send(JSON.stringify({ type: 'leave', room_id: roomId }));
+  await warte(() => beimZuschauer.filter((m) => m.type === 'sharing' && m.sharing === false).length >= 2);
+
+  const wsNeu2 = await oeffne(gast.token);
+  const beimNeu2 = sammle(wsNeu2);
+  await eintritt(wsNeu2, beimNeu2);
+  await new Promise((r) => setTimeout(r, 200));
+  assert.deepStrictEqual(beimNeu2.filter((m) => m.type === 'sharing' && m.sharing === true), [], 'nach leave darf keine Freigabe gemeldet werden');
 });

@@ -761,6 +761,27 @@ function createServer(opts = {}) {
   // roomId -> Map<userId, {user, sockets:Set<WebSocket>}>  (Call-Teilnehmer)
   const callPeers = new Map();
 
+  /* Hat dieser Nutzer im Raum noch eine weitere offene Verbindung? */
+  function hatWeitereVerbindung(roomId, ws) {
+    const uid = ws.teamingUser.id;
+    const subs = chatSubs.get(roomId);
+    if (subs && [...subs].some((o) => o !== ws && o.teamingUser && o.teamingUser.id === uid)) return true;
+    const peers = callPeers.get(roomId);
+    const e = peers ? peers.get(uid) : null;
+    return !!(e && [...e.sockets].some((o) => o !== ws));
+  }
+
+  /* Bildschirmfreigabe aufräumen, wenn der Teilende geht (letzte Verbindung im
+   * Raum getrennt oder 'leave'). Sonst bekämen Neuankömmlinge eine beendete
+   * Freigabe gemeldet (Phantom-Bildschirmfreigabe). */
+  function clearSharingFor(roomId, ws) {
+    const sh = sharingState.get(roomId);
+    if (!sh || !sh.user || sh.user.id !== ws.teamingUser.id) return;
+    if (hatWeitereVerbindung(roomId, ws)) return;
+    sharingState.delete(roomId);
+    broadcastRoom(roomId, { type: 'sharing', room_id: roomId, user: ws.teamingUser, sharing: false, stream_id: null });
+  }
+
   function saveMessage(roomId, userId, body, replyTo = null, mediaId = null) {
     const info = db.prepare('INSERT INTO messages (room_id, user_id, body, reply_to, media_id) VALUES (?, ?, ?, ?, ?)')
       .run(roomId, userId, body, replyTo || null, mediaId || null);
@@ -920,6 +941,7 @@ function createServer(opts = {}) {
             if (m) { m.delete(ws.teamingUser.id); if (!m.size) presence.delete(roomId); }
             broadcastPresence(roomId, ws.teamingUser, 'offline');
           }
+          clearSharingFor(roomId, ws);
           break;
         }
         case 'chat': {
@@ -1010,6 +1032,10 @@ function createServer(opts = {}) {
           const m = presence.get(roomId);                        /* … dann ganz entfernen */
           if (m) { m.delete(ws.teamingUser.id); if (!m.size) presence.delete(roomId); }
         }
+      }
+      /* Getrennte Verbindung räumt ihre Bildschirmfreigabe weg (auch ohne 'enter'). */
+      for (const [roomId, sh] of sharingState) {
+        if (sh && sh.user && sh.user.id === ws.teamingUser.id) clearSharingFor(roomId, ws);
       }
       for (const roomId of ws.callRooms) removeFromCall(ws, roomId);
     });
