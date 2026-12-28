@@ -143,6 +143,48 @@ test('Fremder Typ (HTML) wird NICHT inline ausgeliefert (kein XSS)', async () =>
   assert.match(res.headers.get('content-disposition') || '', /^attachment/);
 });
 
+test('SVG wird als Download ausgeliefert (Allowlist statt image/*-Präfix)', async () => {
+  const svg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>');
+  const up = await fetch(base + '/api/rooms/' + room.id + '/media', {
+    method: 'POST',
+    headers: { 'Content-Type': 'image/svg+xml', 'X-File-Name': encodeURIComponent('boese.svg'), ...auth(admin.token) },
+    body: svg,
+  });
+  assert.strictEqual(up.status, 201);
+  const id = (await up.json()).message.media.id;
+  const res = await fetch(base + '/api/media/' + id, { headers: auth(admin.token) });
+  assert.strictEqual(res.headers.get('content-type'), 'application/octet-stream');
+  assert.match(res.headers.get('content-disposition') || '', /^attachment/);
+  const buf = Buffer.from(await res.arrayBuffer());
+  assert.ok(buf.equals(svg), 'ausgelieferter Inhalt weicht ab');
+});
+
+test('Allowlist: JPEG und PDF bleiben inline, unbekannter Typ wird Download', async () => {
+  const faelle = [
+    { mime: 'image/jpeg', name: 'foto.jpg', inline: true },
+    { mime: 'application/pdf', name: 'brief.pdf', inline: true },
+    { mime: 'application/x-msdownload', name: 'tool.exe', inline: false },
+  ];
+  for (const f of faelle) {
+    const up = await fetch(base + '/api/rooms/' + room.id + '/media', {
+      method: 'POST',
+      headers: { 'Content-Type': f.mime, 'X-File-Name': encodeURIComponent(f.name), ...auth(admin.token) },
+      body: Buffer.from('inhalt-' + f.name),
+    });
+    assert.strictEqual(up.status, 201, 'Upload fehlgeschlagen: ' + f.mime);
+    const id = (await up.json()).message.media.id;
+    const res = await fetch(base + '/api/media/' + id, { headers: auth(admin.token) });
+    assert.strictEqual(res.status, 200);
+    if (f.inline) {
+      assert.strictEqual(res.headers.get('content-type'), f.mime, 'erwartet inline: ' + f.mime);
+      assert.match(res.headers.get('content-disposition') || '', /^inline/, 'erwartet inline: ' + f.mime);
+    } else {
+      assert.strictEqual(res.headers.get('content-type'), 'application/octet-stream', 'erwartet Download: ' + f.mime);
+      assert.match(res.headers.get('content-disposition') || '', /^attachment/, 'erwartet Download: ' + f.mime);
+    }
+  }
+});
+
 test('Online-Suche findet verbundene Nutzer, nur für Verwalter', async () => {
   const gast = await register('Gast Nutzer', 'med-gast');
   const wsGast = await wsConnect(gast.token);

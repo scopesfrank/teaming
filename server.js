@@ -596,8 +596,15 @@ function createServer(opts = {}) {
   });
 
   /* Ausliefern: nur an Mitglieder des Raums. Nur klar unkritische Typen inline
-   * (Bild/Video/Audio/PDF) — alles andere als Download, sonst könnte eine
-   * hochgeladene HTML-Datei im Seitenkontext ausgeführt werden (XSS). */
+   * (explizite Allowlist) — alles andere als Download, sonst könnte eine
+   * hochgeladene HTML-Datei im Seitenkontext ausgeführt werden (XSS).
+   * image/svg+xml fehlt bewusst: SVG kann Skripte tragen. */
+  const INLINE_MIME = new Set([
+    'image/png', 'image/jpeg', 'image/gif', 'image/webp',
+    'video/mp4', 'video/webm',
+    'audio/mpeg', 'audio/ogg',
+    'application/pdf',
+  ]);
   app.get('/api/media/:id', auth, (req, res) => {
     const row = db.prepare('SELECT id, room_id, name, mime, file FROM media WHERE id = ?').get(Number(req.params.id));
     if (!row) return res.status(404).json({ error: 'Medium nicht gefunden' });
@@ -605,8 +612,9 @@ function createServer(opts = {}) {
     if (!room || !canAccess(room, Number(req.user.id))) return res.status(403).json({ error: 'Kein Zugriff' });
     const filePath = path.join(MEDIA_DIR, path.basename(row.file));
     if (!fs.existsSync(filePath)) return res.status(404).json({ error: 'Datei fehlt' });
-    const mime = String(row.mime || 'application/octet-stream');
-    const inline = /^(image\/|video\/|audio\/|application\/pdf$)/.test(mime);
+    /* Parameter wie "; charset=..." abschneiden, Groß/Klein normalisieren. */
+    const mime = String(row.mime || 'application/octet-stream').split(';')[0].trim().toLowerCase();
+    const inline = INLINE_MIME.has(mime);
     res.setHeader('Content-Type', inline ? mime : 'application/octet-stream');
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Content-Disposition', (inline ? 'inline' : 'attachment') + '; filename*=UTF-8\'\'' + encodeURIComponent(row.name || 'datei'));
