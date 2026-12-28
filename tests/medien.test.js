@@ -19,6 +19,8 @@ const fs = require('node:fs');
 const WebSocket = require('ws');
 
 process.env.TEAMING_HTTP = '1';
+/* Kleine Obergrenze fuer Uploads, damit der 413-Fall ohne 25-MB-Body testbar ist. */
+process.env.TEAMING_MAX_MEDIA = '4096';
 const { createServer } = require('../server');
 
 const AT = String.fromCharCode(64);
@@ -311,5 +313,108 @@ test('WS: Mikrofon-Status wird an den Raum weitergegeben', async () => {
   } finally {
     adminWs.close();
     andereWs.close();
+  }
+});
+
+/* ---- Medien-Cleanup, Groessenbegrenzung, Pfadschutz -------------------- */
+
+async function uploadMedia(raumId, inhalt, name, mime = 'image/png') {
+  return fetch(base + '/api/rooms/' + raumId + '/media', {
+    method: 'POST',
+    headers: { 'Content-Type': mime, 'X-File-Name': encodeURIComponent(name), ...auth(admin.token) },
+    body: inhalt,
+  });
+}
+
+test('Medien-Cleanup: Nachricht loeschen entfernt Datei und DB-Zeile', async () => {
+  const up = await uploadMedia(room.id, PNG, 'weg.png');
+  assert.strictEqual(up.status, 201);
+  const msg = (await up.json()).message;
+  const mediaId = msg.media.id;
+  const zeile = srv.db.prepare('SELECT file FROM media WHERE id = ?').get(mediaId);
+  assert.ok(zeile, 'Medien-Zeile fehlt vor dem Loeschen');
+  const datei = path.join(MEDIA, path.basename(zeile.file));
+  assert.ok(fs.existsSync(datei), 'Datei fehlt vor dem Loeschen');
+  const vorher = fs.readdirSync(MEDIA).length;
+
+  const del = await fetch(base + '/api/rooms/' + room.id + '/messages/' + msg.id, {
+    method: 'DELETE', headers: auth(admin.token),
+  });
+  assert.strictEqual(del.status, 200);
+
+  assert.ok(!fs.existsSync(datei), 'Medien-Datei liegt nach dem Loeschen noch im Ordner');
+  assert.strictEqual(fs.readdirSync(MEDIA).length, vorher - 1, 'genau eine Datei muss verschwinden');
+  assert.strictEqual(srv.db.prepare('SELECT file FROM media WHERE id = ?').get(mediaId), undefined,
+    'Medien-Zeile blieb in der Datenbank');
+  const abruf = await fetch(base + '/api/media/' + mediaId, { headers: auth(admin.token) });
+  assert.strictEqual(abruf.status, 404, 'geloeschtes Medium ist noch abrufbar');
+});
+
+test('Medien-Cleanup: Raum loeschen entfernt Dateien und DB-Zeilen', async () => {
+  const angelegt = await post('/api/rooms', { name: 'Medien-Wegwerf' }, auth(admin.token));
+  assert.strictEqual(angelegt.status, 201);
+  const wegRaum = (await angelegt.json()).room;
+
+  const up = await uploadMedia(wegRaum.id, PNG, 'raum-weg.png');
+  assert.strictEqual(up.status, 201);
+  const mediaId = (await up.json()).message.media.id;
+  const zeile = srv.db.prepare('SELECT file FROM media WHERE id = ?').get(mediaId);
+  assert.ok(zeile, 'Medien-Zeile fehlt vor dem Loeschen');
+  const datei = path.join(MEDIA, path.basename(zeile.file));
+  assert.ok(fs.existsSync(datei), 'Datei fehlt vor dem Loeschen');
+
+  const del = await fetch(base + '/api/rooms/' + wegRaum.id, { method: 'DELETE', headers: auth(admin.token) });
+  assert.strictEqual(del.status, 200);
+
+  assert.ok(!fs.existsSync(datei), 'Medien-Datei des Raums liegt noch im Ordner');
+  assert.strictEqual(srv.db.prepare('SELECT COUNT(*) AS n FROM media WHERE room_id = ?').get(wegRaum.id).n, 0,
+    'Medien-Zeilen des Raums blieben in der Datenbank');
+  assert.strictEqual(srv.db.prepare('SELECT COUNT(*) AS n FROM messages WHERE room_id = ?').get(wegRaum.id).n, 0,
+    'Nachrichten des Raums blieben in der Datenbank');
+});
+
+test('Medien-Upload ueber MAX_MEDIA wird mit 413 abgewiesen und nichts gespeichert', async () => {
+  const vorher = fs.readdirSync(MEDIA).length;
+  /* MAX_MEDIA ist im Test auf 4096 Byte gesetzt. */
+  const res = await uploadMedia(room.id, Buffer.alloc(8 * 1024, 0x61), 'zu-gross.bin', 'application/octet-stream');
+  assert.strictEqual(res.status, 413, 'erwartet 413, erhalten ' + res.status);
+  const text = await res.text();
+  assert.ok(!/node:internal|SyntaxError| at /.test(text), 'Antwort enthaelt Interna: ' + text.slice(0, 200));
+  assert.strictEqual(fs.readdirSync(MEDIA).length, vorher, 'es darf keine Datei gespeichert werden');
+});
+
+test('Medien-Pfade: manipulierte ids liefern keine Dateien ausserhalb media/', async () => {
+  const pfade = [
+    '/api/media/..%2F..%2Fserver.js',
+    '/api/media/%2e%2e%2fserver.js',
+    '/api/media/..%5C..%5Cserver.js',
+    '/api/media/abc',
+    '/api/media/1%00.png',
+    '/api/media/-1',
+  ];
+  for (const p of pfade) {
+    const res = await fetch(base + p, { headers: auth(admin.token) });
+    assert.ok([400, 404].includes(res.status), p + ' lieferte HTTP ' + res.status);
+    const text = await res.text();
+    assert.ok(!text.includes('createServer'), p + ' lieferte Serverquelltext');
+    assert.ok(!text.includes('function '), p + ' lieferte Quelltext');
+  }
+});
+
+test('Medien-Datei: DB-Pfad mit ../ verlaesst den Medien-Ordner nicht', async () => {
+  const geheimName = 'geheim-' + Date.now() + '.txt';
+  const geheimPfad = path.join(TMP, geheimName);
+  fs.writeFileSync(geheimPfad, 'AUSSERHALB-DES-MEDIA-ORDNERS');
+  const info = srv.db.prepare('INSERT INTO media (room_id, user_id, name, mime, size, file) VALUES (?, ?, ?, ?, ?, ?)')
+    .run(room.id, admin.id, geheimName, 'text/plain', 28, '../' + geheimName);
+  const id = Number(info.lastInsertRowid);
+  try {
+    const res = await fetch(base + '/api/media/' + id, { headers: auth(admin.token) });
+    assert.strictEqual(res.status, 404, 'Datei ausserhalb media/ wurde ausgeliefert (HTTP ' + res.status + ')');
+    const text = await res.text();
+    assert.ok(!text.includes('AUSSERHALB'), 'Inhalt ausserhalb media/ leckt');
+  } finally {
+    srv.db.prepare('DELETE FROM media WHERE id = ?').run(id);
+    try { fs.rmSync(geheimPfad, { force: true }); } catch (e) { /* ignore */ }
   }
 });

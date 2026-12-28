@@ -227,7 +227,7 @@ function createServer(opts = {}) {
   });
 
   /* Grenzwerte (Tests dürfen sie über opts.limits hochsetzen). */
-  const L = Object.assign({ api: 600, login: 10, register: 10, wsMsgs: 200 }, opts.limits || {});
+  const L = Object.assign({ api: 600, login: 10, loginIp: 30, register: 10, wsMsgs: 200 }, opts.limits || {});
 
   /* Grobe Bremse gegen Flooding über die API (je Client-Adresse). */
   const apiLimit = createRateLimiter({
@@ -290,6 +290,13 @@ function createServer(opts = {}) {
     key: (req) => clientIp(req, trustProxy) + '|' + String((req.body && req.body.email) || '').trim().toLowerCase(),
     meldung: 'Zu viele Anmeldeversuche — bitte in einigen Minuten erneut versuchen.',
   });
+  /* Zweite Bremse nur je IP: verhindert Password Spraying (viele verschiedene
+   * E-Mail-Adressen von einer Adresse). Hoeheres, aber endliches Limit. */
+  const loginIpLimit = createRateLimiter({
+    windowMs: 15 * 60000, max: L.loginIp,
+    key: (req) => clientIp(req, trustProxy),
+    meldung: 'Zu viele Anmeldeversuche von dieser Adresse - bitte in einigen Minuten erneut versuchen.',
+  });
   const registerLimit = createRateLimiter({
     windowMs: 60 * 60000, max: L.register, key: (req) => clientIp(req, trustProxy),
     meldung: 'Zu viele Registrierungen von dieser Adresse — bitte später erneut versuchen.',
@@ -321,7 +328,7 @@ function createServer(opts = {}) {
     res.status(201).json({ user: { ...publicUser(user), ...supervisorInfo(user.id) }, token });
   });
 
-  app.post('/api/login', loginLimit, (req, res) => {
+  app.post('/api/login', loginIpLimit, loginLimit, (req, res) => {
     const { email, password } = req.body || {};
     if (!email || !password) return res.status(400).json({ error: 'email, password nötig' });
     if (String(email).length > 200 || String(password).length > 200) {

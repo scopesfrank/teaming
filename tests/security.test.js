@@ -371,3 +371,58 @@ test('WebSocket: ueberlange Frames und ungueltige Signal-Daten werden abgewiesen
   });
   assert.strictEqual(code, 1009);
 });
+
+test('Login-Bremse: Password Spraying (viele E-Mails von einer IP) wird begrenzt', async () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'teaming-spray-'));
+  const alterProxy = process.env.TEAMING_TRUST_PROXY;
+  process.env.TEAMING_TRUST_PROXY = '1';   /* nur dieser Testserver vertraut X-Forwarded-For */
+  let spray;
+  try {
+    spray = createServer({
+      dbPath: path.join(tmp, 'spray.db'),
+      mediaDir: path.join(tmp, 'media'),
+      jwtSecret: 'test-secret-spray',
+      limits: { loginIp: 5, register: 100, api: 1000 },
+    });
+  } finally {
+    if (alterProxy === undefined) delete process.env.TEAMING_TRUST_PROXY;
+    else process.env.TEAMING_TRUST_PROXY = alterProxy;
+  }
+  const addr = await spray.start(0);
+  const b = 'http://localhost:' + addr.port;
+  const angreifer = { 'X-Forwarded-For': '203.0.113.7' };
+  const andereIp = { 'X-Forwarded-For': '203.0.113.8' };
+  const login = (mail, ipHeader) => fetch(b + '/api/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...ipHeader },
+    body: JSON.stringify({ email: mail, password: 'falsch-123' }),
+  });
+  try {
+    /* Jede Adresse ist eine andere, das E-Mail-Limit greift also nie. */
+    for (let i = 0; i < 5; i++) {
+      const r = await login(em('spray' + i), angreifer);
+      assert.strictEqual(r.status, 401, 'Versuch ' + (i + 1) + ' muss 401 liefern');
+    }
+    const gebremst = await login(em('spray5'), angreifer);
+    assert.strictEqual(gebremst.status, 429, '6. verschiedene Adresse von derselben IP muss 429 sein');
+    assert.ok(Number(gebremst.headers.get('retry-after')) > 0, 'Retry-After fehlt');
+    const body = await gebremst.json();
+    assert.ok(body.error && body.retry_after > 0);
+
+    /* Gegenprobe: eine andere IP ist von der Sperre nicht betroffen. */
+    const frei = await login(em('spray5'), andereIp);
+    assert.strictEqual(frei.status, 401, 'andere IP darf nicht mitgesperrt werden');
+  } finally {
+    await spray.close();
+    try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) {}
+  }
+});
+
+test('JSON-Body ueber 256 KB wird mit 413 abgewiesen (ohne Stacktrace)', async () => {
+  const gross = JSON.stringify({ email: em('gross'), password: 'x', body: 'x'.repeat(300 * 1024) });
+  const res = await roh('/api/login', gross);
+  assert.strictEqual(res.status, 413, 'erwartet 413, erhalten ' + res.status);
+  const text = await res.text();
+  assert.ok(!/node:internal|SyntaxError| at /.test(text), 'Antwort enthaelt Interna: ' + text.slice(0, 200));
+  assert.match(text, /zu groß|error/);
+});
