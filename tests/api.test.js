@@ -542,3 +542,100 @@ test('Moderator darf Administratoren nicht herabstufen, Admin schon', async () =
   assert.strictEqual((await patchRole(admin.token, ziel.id, 'moderator')).status, 200, 'Admin darf Admin zum Moderator machen');
   assert.strictEqual((await patchRole(admin.token, ziel.id, 'member')).status, 200, 'Admin darf Admin zum Mitglied machen');
 });
+
+test('Entferntes Mitglied erhaelt keine Raum-Broadcasts mehr (Chat, Call, Sharing)', async () => {
+  const admin = await register('EntfAdmin', 'entfa');
+  const mitglied = await register('EntfMitglied', 'entfb');
+  const authA = { Authorization: 'Bearer ' + admin.token };
+  const roomId = (await (await post('/api/rooms', { name: 'Entfernen-Raum' }, authA)).json()).room.id;
+  await addMember(roomId, admin.token, mitglied.email);
+
+  const wsA = await wsConnect(admin.token);
+  const wsM = await wsConnect(mitglied.token);
+  await nextMsg(wsA, 'hello'); await nextMsg(wsM, 'hello');
+  wsA.send(JSON.stringify({ type: 'enter', room_id: roomId }));
+  wsM.send(JSON.stringify({ type: 'enter', room_id: roomId }));
+  await nextMsg(wsA, 'presence-list'); await nextMsg(wsM, 'presence-list');
+
+  wsM.send(JSON.stringify({ type: 'call-join', room_id: roomId }));
+  await nextMsg(wsM, 'peers');
+  wsA.send(JSON.stringify({ type: 'call-join', room_id: roomId }));
+  const peersVorher = await nextMsg(wsA, 'peers');
+  assert.strictEqual(peersVorher.peers.length, 1, 'Mitglied ist vor dem Entfernen im Call');
+  await nextMsg(wsM, 'peer-joined');
+
+  wsM.send(JSON.stringify({ type: 'sharing', room_id: roomId, sharing: true, stream_id: 'strom-entf' }));
+  const shStart = await nextMsg(wsA, 'sharing');
+  assert.strictEqual(shStart.sharing, true);
+  await nextMsg(wsM, 'sharing');
+
+  wsM._buf.length = 0;   /* Altpuffer leeren: nur Nachrichten NACH dem Entfernen zaehlen */
+  const raus = await fetch(base + '/api/rooms/' + roomId + '/members/' + mitglied.id, { method: 'DELETE', headers: authA });
+  assert.strictEqual(raus.status, 200);
+
+  /* Freigabe des Entfernten endet fuer die verbliebenen Mitglieder. */
+  const shEnde = await nextMsg(wsA, 'sharing');
+  assert.strictEqual(shEnde.sharing, false, 'Bildschirmfreigabe des Entfernten muss enden');
+
+  wsA.send(JSON.stringify({ type: 'chat', room_id: roomId, body: 'Nach der Entfernung' }));
+  await nextMsg(wsA, 'chat');
+  await new Promise((r) => setTimeout(r, 250));
+
+  const beimEntfernten = wsM._buf.filter((m) => m.type !== 'hello' && m.type !== 'error');
+  assert.deepStrictEqual(beimEntfernten, [], 'Entfernter erhaelt keine Raum-Broadcasts mehr');
+
+  /* Call-Liste enthaelt den Entfernten nicht mehr. */
+  wsA.send(JSON.stringify({ type: 'call-leave', room_id: roomId }));
+  await new Promise((r) => setTimeout(r, 100));
+  wsA._buf.length = 0;
+  wsA.send(JSON.stringify({ type: 'call-join', room_id: roomId }));
+  const peersNachher = await nextMsg(wsA, 'peers');
+  assert.deepStrictEqual(peersNachher.peers, [], 'entferntes Mitglied ist nicht mehr im Call');
+
+  wsA.close(); wsM.close();
+});
+
+test('Bearbeiten/Loeschen nach Entfernen aus dem Raum -> 403', async () => {
+  const admin = await register('MsgAdmin', 'msga');
+  const mitglied = await register('MsgMitglied', 'msgb');
+  const authA = { Authorization: 'Bearer ' + admin.token };
+  const authM = { Authorization: 'Bearer ' + mitglied.token };
+  const roomId = (await (await post('/api/rooms', { name: 'Msg-Raum' }, authA)).json()).room.id;
+  await addMember(roomId, admin.token, mitglied.email);
+
+  const angelegt = await post('/api/rooms/' + roomId + '/messages', { body: 'Text vorher' }, authM);
+  assert.strictEqual(angelegt.status, 201);
+  const msgId = (await angelegt.json()).message.id;
+
+  /* Als Mitglied darf er die eigene Nachricht bearbeiten. */
+  const editOk = await fetch(base + '/api/rooms/' + roomId + '/messages/' + msgId, {
+    method: 'PATCH', headers: { ...authM, 'Content-Type': 'application/json' }, body: JSON.stringify({ body: 'Text neu' }),
+  });
+  assert.strictEqual(editOk.status, 200);
+
+  const raus = await fetch(base + '/api/rooms/' + roomId + '/members/' + mitglied.id, { method: 'DELETE', headers: authA });
+  assert.strictEqual(raus.status, 200);
+
+  const editNo = await fetch(base + '/api/rooms/' + roomId + '/messages/' + msgId, {
+    method: 'PATCH', headers: { ...authM, 'Content-Type': 'application/json' }, body: JSON.stringify({ body: 'Text nach Rauswurf' }),
+  });
+  assert.strictEqual(editNo.status, 403, 'Bearbeiten nach Entfernen muss abgelehnt werden');
+  const delNo = await fetch(base + '/api/rooms/' + roomId + '/messages/' + msgId, { method: 'DELETE', headers: authM });
+  assert.strictEqual(delNo.status, 403, 'Loeschen nach Entfernen muss abgelehnt werden');
+
+  const list = (await (await fetch(base + '/api/rooms/' + roomId + '/messages', { headers: authA })).json()).messages;
+  const found = list.find((m) => m.id === msgId);
+  assert.ok(found, 'Nachricht darf nicht geloescht worden sein');
+  assert.strictEqual(found.body, 'Text neu');
+});
+
+test('Rolle eines unbekannten Nutzers aendern liefert 404 statt 500', async () => {
+  const admin = await register('PatchAdmin', 'pata');
+  const auth = { Authorization: 'Bearer ' + admin.token };
+  const roomId = (await (await post('/api/rooms', { name: 'Patch-Raum' }, auth)).json()).room.id;
+  const res = await fetch(base + '/api/rooms/' + roomId + '/members/999999', {
+    method: 'PATCH', headers: { ...auth, 'Content-Type': 'application/json' }, body: JSON.stringify({ role: 'member' }),
+  });
+  assert.strictEqual(res.status, 404);
+  assert.ok((await res.json()).error);
+});

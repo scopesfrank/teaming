@@ -461,6 +461,9 @@ function createServer(opts = {}) {
     if (targetId === Number(room.owner_id) && role !== 'admin') {
       return res.status(400).json({ error: 'Der Ersteller bleibt Administrator' });
     }
+    if (!db.prepare('SELECT id FROM users WHERE id = ?').get(targetId)) {
+      return res.status(404).json({ error: 'Nutzer nicht gefunden' });
+    }
     ensureMembership(room.id, targetId, role);
     res.json({ ok: true, role });
   });
@@ -477,6 +480,7 @@ function createServer(opts = {}) {
       return res.status(403).json({ error: 'Administratoren nur durch Administrator entfernbar' });
     }
     db.prepare('DELETE FROM room_members WHERE room_id = ? AND user_id = ?').run(room.id, targetId);
+    entferneAusRaum(room.id, targetId);
     res.json({ ok: true });
   });
 
@@ -536,6 +540,9 @@ function createServer(opts = {}) {
       const msgId = Number(req.params.msgId);
       const body = String((req.body || {}).body || '').trim();
       if (!body) return res.status(400).json({ error: 'Text fehlt' });
+      const room = getRoom(roomId);
+      if (!room) return res.status(404).json({ error: 'Raum nicht gefunden' });
+      if (!canAccess(room, Number(req.user.id))) return res.status(403).json({ error: 'Kein Zugriff auf diesen Raum' });
       const row = db.prepare('SELECT id, room_id, user_id FROM messages WHERE id = ?').get(msgId);
       if (!row || Number(row.room_id) !== roomId) return res.status(404).json({ error: 'Nachricht nicht gefunden' });
       if (Number(row.user_id) !== Number(req.user.id)) return res.status(403).json({ error: 'Nur eigene Nachrichten bearbeitbar' });
@@ -549,6 +556,9 @@ function createServer(opts = {}) {
     app.delete('/api/rooms/:id/messages/:msgId', auth, (req, res) => {
       const roomId = Number(req.params.id);
       const msgId = Number(req.params.msgId);
+      const room = getRoom(roomId);
+      if (!room) return res.status(404).json({ error: 'Raum nicht gefunden' });
+      if (!canAccess(room, Number(req.user.id))) return res.status(403).json({ error: 'Kein Zugriff auf diesen Raum' });
       const row = db.prepare('SELECT id, room_id, user_id, media_id FROM messages WHERE id = ?').get(msgId);
       if (!row || Number(row.room_id) !== roomId) return res.status(404).json({ error: 'Nachricht nicht gefunden' });
       if (Number(row.user_id) !== Number(req.user.id)) return res.status(403).json({ error: 'Nur eigene Nachrichten löschbar' });
@@ -686,7 +696,7 @@ function createServer(opts = {}) {
   const httpServer = useHttps
     ? https.createServer({ key: fs.readFileSync(keyPath), cert: fs.readFileSync(certPath) }, app)
     : http.createServer(app);
-  const wss = new WebSocketServer({ server: httpServer, path: '/ws' });
+  const wss = new WebSocketServer({ server: httpServer, path: '/ws', maxPayload: 64 * 1024 });
 
   /* Heartbeat: tote Sockets erkennen und schließen. Sonst bleiben „Geister“-Teilnehmer
    * in Call-/Teilnehmerlisten hängen, wenn ein Browser hart beendet wird. */
@@ -832,6 +842,46 @@ function createServer(opts = {}) {
 
   /* Nachrichten-Bremse je Socket (Chat-Flooding / Signaling-Spam). */
   const msgLimit = wsLimiter({ windowMs: 10000, max: L.wsMsgs });
+
+  /* Signal-Daten (WebRTC) nur als geprüftes Objekt mit erlaubten Feldern und
+   * Längengrenzen weiterrechnen - sonst könnte ein Client beliebige Strukturen
+   * an andere Teilnehmer schicken. */
+  const SIGNAL_KEYS = new Set(['kind', 'type', 'sdp', 'candidate']);
+  const SDP_KEYS = new Set(['type', 'sdp']);
+  const CANDIDATE_KEYS = new Set(['candidate', 'sdpMid', 'sdpMLineIndex', 'usernameFragment']);
+  const MAX_SDP = 32768;
+  const MAX_CANDIDATE = 2048;
+  function istSignalText(wert, max) { return typeof wert === 'string' && wert.length <= max; }
+  function gueltigeSignalDaten(data) {
+    if (!data || typeof data !== 'object' || Array.isArray(data)) return false;
+    for (const key of Object.keys(data)) if (!SIGNAL_KEYS.has(key)) return false;
+    if (data.kind !== undefined && !istSignalText(data.kind, 32)) return false;
+    if (data.type !== undefined && !istSignalText(data.type, 32)) return false;
+    if (data.sdp === undefined && data.candidate === undefined) return false;
+    if (data.sdp !== undefined) {
+      const sdp = data.sdp;
+      if (typeof sdp === 'string') {
+        if (sdp.length > MAX_SDP) return false;
+      } else if (sdp && typeof sdp === 'object' && !Array.isArray(sdp)) {
+        for (const key of Object.keys(sdp)) if (!SDP_KEYS.has(key)) return false;
+        if (sdp.type !== undefined && !istSignalText(sdp.type, 32)) return false;
+        if (sdp.sdp !== undefined && !istSignalText(sdp.sdp, MAX_SDP)) return false;
+      } else return false;
+    }
+    if (data.candidate !== undefined) {
+      const cand = data.candidate;
+      if (typeof cand === 'string') {
+        if (cand.length > MAX_CANDIDATE) return false;
+      } else if (cand && typeof cand === 'object' && !Array.isArray(cand)) {
+        for (const key of Object.keys(cand)) if (!CANDIDATE_KEYS.has(key)) return false;
+        if (cand.candidate != null && !istSignalText(cand.candidate, MAX_CANDIDATE)) return false;
+        if (cand.sdpMid != null && !istSignalText(cand.sdpMid, 256)) return false;
+        if (cand.usernameFragment != null && !istSignalText(cand.usernameFragment, 256)) return false;
+        if (cand.sdpMLineIndex != null && !(typeof cand.sdpMLineIndex === 'number' && Number.isFinite(cand.sdpMLineIndex))) return false;
+      } else return false;
+    }
+    return true;
+  }
 
   wss.on('connection', (ws, req) => {
     /* Nur Seiten derselben Herkunft dürfen den Socket öffnen — verhindert, dass
@@ -1001,6 +1051,10 @@ function createServer(opts = {}) {
           break;
         }
         case 'signal': {
+          if (!gueltigeSignalDaten(msg.data)) {
+            sendTo(ws, { type: 'error', error: 'Ungültige Signal-Daten' });
+            break;
+          }
           const target = Number(msg.target);
           const map = callPeers.get(roomId);
           if (!map) break;
@@ -1055,6 +1109,45 @@ function createServer(opts = {}) {
         broadcastCall(roomId, { type: 'peer-left', room_id: roomId, user: entry.user });
         if (!map.size) callPeers.delete(roomId);
       }
+    }
+  }
+
+  /* Mitglied wurde aus dem Raum entfernt: alle seine Sockets aus Chat- und
+   * Call-Abonnements des Raums nehmen, Anwesenheit und Bildschirmfreigabe
+   * aufräumen. Sonst bekäme der Entfernte weiter Chat-/Raum-Broadcasts. */
+  function entferneAusRaum(roomId, userId) {
+    const ziel = Number(userId);
+    const subs = chatSubs.get(roomId);
+    if (subs) {
+      for (const ws of [...subs]) {
+        if (ws.teamingUser && ws.teamingUser.id === ziel) {
+          subs.delete(ws);
+          if (ws.subscribedRooms) ws.subscribedRooms.delete(roomId);
+        }
+      }
+      if (!subs.size) chatSubs.delete(roomId);
+    }
+    const peers = callPeers.get(roomId);
+    const entry = peers ? peers.get(ziel) : null;
+    if (peers && entry) {
+      for (const ws of entry.sockets) if (ws.callRooms) ws.callRooms.delete(roomId);
+      peers.delete(ziel);
+      if (!peers.size) callPeers.delete(roomId);
+      else broadcastCall(roomId, { type: 'peer-left', room_id: roomId, user: entry.user });
+    }
+    const m = presence.get(roomId);
+    const pm = m ? m.get(ziel) : null;
+    if (m && pm) {
+      m.delete(ziel);
+      if (!m.size) presence.delete(roomId);
+      broadcastPresence(roomId, pm.user, 'offline');
+    }
+    const sh = sharingState.get(roomId);
+    if (sh && sh.user && sh.user.id === ziel) {
+      /* Die Sockets des Ziels sind oben bereits aus dem Raum genommen, es gibt
+       * also keine weitere Verbindung mehr -> Freigabe endet. */
+      sharingState.delete(roomId);
+      broadcastRoom(roomId, { type: 'sharing', room_id: roomId, user: sh.user, sharing: false, stream_id: null });
     }
   }
 

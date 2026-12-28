@@ -308,3 +308,66 @@ test('Bildschirmfreigabe endet mit Verbindungsabbruch oder leave des Teilenden',
   await new Promise((r) => setTimeout(r, 200));
   assert.deepStrictEqual(beimNeu2.filter((m) => m.type === 'sharing' && m.sharing === true), [], 'nach leave darf keine Freigabe gemeldet werden');
 });
+
+test('WebSocket: ueberlange Frames und ungueltige Signal-Daten werden abgewiesen', async () => {
+  const regA = await post('/api/register', { name: 'SigChef', email: em('sigchef'), password: PASSWORD });
+  const regB = await post('/api/register', { name: 'SigPeer', email: em('sigpeer'), password: PASSWORD });
+  assert.strictEqual(regA.status, 201);
+  assert.strictEqual(regB.status, 201);
+  const a = await regA.json();
+  const b = await regB.json();
+  const authA = { Authorization: 'Bearer ' + a.token };
+  const roomId = (await (await post('/api/rooms', { name: 'Signal-Raum' }, authA)).json()).room.id;
+  const add = await post('/api/rooms/' + roomId + '/members', { email: em('sigpeer') }, authA);
+  assert.strictEqual(add.status, 201);
+
+  const oeffne = (token) => new Promise((res, rej) => {
+    const ws = new WebSocket(base.replace('http', 'ws') + '/ws?token=' + encodeURIComponent(token), { headers: { origin: base } });
+    offene.push(ws);
+    ws.on('message', (d) => { const m = JSON.parse(d.toString()); if (m.type === 'hello') res(ws); });
+    ws.on('error', rej);
+    setTimeout(() => rej(new Error('hello blieb aus')), 5000);
+  });
+  const warte = async (bedingung, ms = 3000) => {
+    const ende = Date.now() + ms;
+    while (Date.now() < ende) {
+      if (bedingung()) return;
+      await new Promise((r) => setTimeout(r, 20));
+    }
+    throw new Error('Bedingung nicht erfuellt');
+  };
+  const sammle = (ws) => { const liste = []; ws.on('message', (d) => { try { liste.push(JSON.parse(d.toString())); } catch (e) {} }); return liste; };
+
+  const wsA = await oeffne(a.token);
+  const wsB = await oeffne(b.token);
+  const beimA = sammle(wsA);
+  const beimB = sammle(wsB);
+
+  wsB.send(JSON.stringify({ type: 'call-join', room_id: roomId }));
+  await warte(() => beimB.some((m) => m.type === 'peers'));
+  wsA.send(JSON.stringify({ type: 'call-join', room_id: roomId }));
+  await warte(() => beimA.some((m) => m.type === 'peers'));
+  const peersA = beimA.find((m) => m.type === 'peers').peers;
+  assert.strictEqual(peersA.length, 1, 'Peer muss im Call sein');
+  const ziel = peersA[0].id;
+
+  /* Ungeprüfte Signal-Daten: kein Objekt, zu langes SDP, fremdes Feld */
+  wsA.send(JSON.stringify({ type: 'signal', room_id: roomId, target: ziel, data: 'kein-objekt' }));
+  wsA.send(JSON.stringify({ type: 'signal', room_id: roomId, target: ziel, data: { kind: 'offer', sdp: { type: 'offer', sdp: 'x'.repeat(40000) } } }));
+  wsA.send(JSON.stringify({ type: 'signal', room_id: roomId, target: ziel, data: { kind: 'offer', sdp: { type: 'offer', sdp: 'ok' }, extra: 1 } }));
+  await warte(() => beimA.filter((m) => m.type === 'error' && /Signal-Daten/.test(m.error || '')).length >= 3);
+  await new Promise((r) => setTimeout(r, 200));
+  assert.deepStrictEqual(beimB.filter((m) => m.type === 'signal'), [], 'ungueltige Signale duerfen nicht zugestellt werden');
+
+  wsA.close(); wsB.close();
+
+  /* Ueberlanger Frame (> 64 KB) schliesst die Verbindung mit Code 1009. */
+  const wsGross = await oeffne(b.token);
+  const code = await new Promise((res, rej) => {
+    wsGross.on('close', (c) => res(c));
+    wsGross.on('error', () => {});
+    setTimeout(() => rej(new Error('Verbindung wurde nicht geschlossen')), 5000);
+    wsGross.send(JSON.stringify({ type: 'chat', room_id: roomId, body: 'x'.repeat(100 * 1024) }));
+  });
+  assert.strictEqual(code, 1009);
+});

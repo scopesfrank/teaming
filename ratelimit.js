@@ -56,14 +56,15 @@ function createRateLimiter(opts) {
   };
 }
 
-/** Client-Adresse — hinter einem Tunnel/Proxy steht sie in X-Forwarded-For. */
+/** Client-Adresse - hinter einem Tunnel/Proxy steht sie in CF-Connecting-IP
+ *  (vom Proxy gesetzt, nicht vom Client fälschbar) oder X-Forwarded-For. */
 function clientIp(req, trustProxy = false) {
   if (!req || !req.socket) return 'unbekannt';
   if (trustProxy) {
+    const echt = String(req.headers['cf-connecting-ip'] || '').trim();
+    if (echt) return echt;
     const xff = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
     if (xff) return xff;
-    const echt = req.headers['cf-connecting-ip'];
-    if (echt) return String(echt);
   }
   return req.socket.remoteAddress || 'unbekannt';
 }
