@@ -117,12 +117,12 @@ function c3SourceSecrets() {
 function c4Gitignore() {
   const s = readIf(path.join(ROOT, '.gitignore'));
   if (!s) return add('C4', 'COMPLIANCE', 'BLOCK', false, '.gitignore fehlt');
-  const need = ['node_modules', 'teaming.db', 'certs', 'supervisor.json', '.teaming-secret', '*.log'];
+  const need = ['node_modules', 'teaming.db', 'certs', 'supervisor.json', '.teaming-secret', '*.log', 'public/ice.json'];
   const zeilen = s.split(/\r?\n/).map((l) => l.trim().replace(/\/+$/, '')); // "node_modules/" == "node_modules"
   const fehlt = need.filter((n) => !zeilen.includes(n));
   add('C4', 'COMPLIANCE', 'BLOCK', fehlt.length === 0,
     fehlt.length ? '.gitignore deckt nicht ab: ' + fehlt.join(', ')
-                 : '.gitignore schließt node_modules, DB, certs, supervisor.json, .teaming-secret, Logs aus');
+                 : '.gitignore schließt node_modules, DB, certs, supervisor.json, .teaming-secret, Logs, public/ice.json aus');
 }
 
 function c5StaticRoot() {

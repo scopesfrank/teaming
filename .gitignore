@@ -12,6 +12,7 @@ supervisor.json
 media/
 backups/
 .env
+public/ice.json
 *.key
 *.pem
 *.sqlite
